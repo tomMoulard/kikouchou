@@ -4,6 +4,8 @@ Ajoutez les chambres, puis les invités, et donnez à chacun un lit pour chaque 
 
 Ajoutez les arrivées et les départs, en train, en avion ou en voiture. Kikouchou montre qui doit être récupéré à la gare, et à quelle heure partir.
 
-Partagez le voyage avec un lien ou un code QR. Tout le monde voit le même calendrier et peut ajouter sa propre arrivée.
+Tout fonctionne sur le téléphone, avec ou sans connexion, et rien ne demande de compte.
 
-Tout fonctionne sur le téléphone, avec ou sans connexion. Un compte n'est utile que pour partager un voyage.
+Cette version F-Droid garde vos voyages sur votre appareil uniquement. Elle n'a pas de compte, pas de partage de voyage et pas d'assistant, et elle ne mesure rien de votre utilisation.
+
+L'application se connecte à deux services OpenStreetMap : tile.openstreetmap.org pour les cartes, et nominatim.openstreetmap.org quand vous cherchez une adresse.

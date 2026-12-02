@@ -7,7 +7,8 @@
 #
 # The `fdroid` flavor is the Play app without Firebase Cloud Messaging, which
 # is not free software (capacitor.config.ts, android/app/build.gradle). It has
-# no trip reminders; everything else is the same app.
+# no trip reminders. It is also built with no backend keys (see below), so
+# it plans trips on the device only.
 #
 # f-droid.org accepts free software only. The project is MIT (LICENSE).
 
@@ -25,14 +26,10 @@ Changelog: https://github.com/tomMoulard/kikouchou/releases
 
 AutoName: Kikouchou
 
-# PostHog product analytics run in the app (src/lib/posthog.ts). They are
-# first-party and never shared with advertisers, but F-Droid asks for the flag
-# on any reporting of usage.
-AntiFeatures:
-  NonFreeNet:
-    en-US: The assistant sends questions through the project's server to OpenRouter, a non-free service.
-  Tracking:
-    en-US: Reports how the app is used to the project's own PostHog analytics.
+# The recipe builds with no VITE_* keys, so this build has no Supabase
+# project and no PostHog key: no account, no sharing, no assistant and no
+# analytics. Neither NonFreeNet nor Tracking applies to it. A recipe that
+# adds a key must add the matching anti-feature back.
 
 RepoType: git
 Repo: https://github.com/tomMoulard/kikouchou.git
@@ -52,6 +49,9 @@ Builds:
     prebuild:
       - cd ../..
       - bun run build
+      # The website and the store apps ship no source maps either
+      # (native.yml): nothing in the app reads them.
+      - find dist -name '*.map' -type f -delete
       # On Bun's runtime: the Capacitor CLI requires Node 22, and the build
       # server has Debian's Node 20.
       - KIKOUCHOU_ANDROID_FLAVOR=fdroid bunx --bun cap sync android

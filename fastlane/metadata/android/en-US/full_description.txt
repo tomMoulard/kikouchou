@@ -4,6 +4,8 @@ Put the rooms in, then the guests, and give each guest a bed for each night. The
 
 Add the arrivals and departures, by train, plane or car. Kikouchou shows who has to be picked up at the station, and when to leave.
 
-Share the trip with a link or a QR code. Everybody sees the same calendar and can add their own arrival.
+Everything works on the phone, with or without a connection, and nothing needs an account.
 
-Everything works on the phone, with or without a connection. An account is only needed to share a trip.
+This F-Droid build keeps your trips on your device only. It has no account, no trip sharing and no assistant, and it reports nothing about how you use it.
+
+The app connects to two OpenStreetMap services: tile.openstreetmap.org for the maps, and nominatim.openstreetmap.org when you search for an address.
