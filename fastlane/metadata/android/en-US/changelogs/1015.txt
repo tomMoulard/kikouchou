@@ -1,0 +1,2 @@
+The F-Droid listing now says what that build does: trips stay on your device.
+The F-Droid app is smaller: it no longer packages the web source maps.

@@ -1,0 +1,2 @@
+La fiche F-Droid dit ce que fait cette version : les voyages restent sur votre appareil.
+L'application F-Droid est plus légère : elle n'inclut plus les source maps web.
