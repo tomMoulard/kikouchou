@@ -1,0 +1,7 @@
+Unlock achievements as you plan, listed on the Settings page.
+Invite guests to an activity, and they answer when they open the trip.
+Guests get a notification when a change involves them.
+A new trip starts with one question and ends on its invite link.
+Open an activity's or a journey's address in your maps app.
+The map now loads in the Android app.
+Many fixes to rooms, guests, money and rides.

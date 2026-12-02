@@ -1,8 +1,8 @@
 {
   "name": "kikouchou",
   "private": true,
-  "version": "0.1.13",
-  "versionCode": 1013,
+  "version": "0.1.14",
+  "versionCode": 1014,
   "type": "module",
   "scripts": {
     "dev": "vite",

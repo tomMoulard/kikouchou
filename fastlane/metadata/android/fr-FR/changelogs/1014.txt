@@ -1,0 +1,7 @@
+Débloquez des succès en organisant, listés dans les Réglages.
+Invitez des invités à une activité, ils répondent en ouvrant le voyage.
+Chaque invité est notifié quand un changement le concerne.
+Un nouveau voyage commence par une question et finit sur son lien d'invitation.
+Ouvrez l'adresse d'une activité ou d'un trajet dans votre appli de cartes.
+La carte s'affiche dans l'appli Android.
+De nombreuses corrections : chambres, invités, argent, covoiturage.
