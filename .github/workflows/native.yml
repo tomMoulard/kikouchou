@@ -74,13 +74,13 @@ jobs:
     name: Web bundle
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
 
@@ -119,7 +119,7 @@ jobs:
       - name: Strip source maps
         run: find dist -name '*.map' -type f -delete
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: native-web
           path: dist/
@@ -136,7 +136,7 @@ jobs:
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: oven-sh/setup-bun@v2
         with:
@@ -145,7 +145,7 @@ jobs:
       # Vitest 5, i18next 27 and nanoid 6 need Node 22 or later. The
       # runner image decides the default, so it is pinned here.
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '24'
 
@@ -153,12 +153,12 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: native-web
           path: dist/
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
@@ -234,7 +234,7 @@ jobs:
             echo "::warning title=Native code in the bundle::Play asks for debug symbols for these libraries."
           fi
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: android
           path: out/
@@ -261,10 +261,10 @@ jobs:
         if: ${{ env.PLAY_SERVICE_ACCOUNT_JSON == '' || env.ANDROID_KEYSTORE_BASE64 == '' }}
         run: echo "::warning title=No Play upload::PLAY_SERVICE_ACCOUNT_JSON or ANDROID_KEYSTORE_BASE64 is unset, so the AAB is not uploaded to Google Play."
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: ${{ env.PLAY_SERVICE_ACCOUNT_JSON != '' && env.ANDROID_KEYSTORE_BASE64 != '' }}
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: ${{ env.PLAY_SERVICE_ACCOUNT_JSON != '' && env.ANDROID_KEYSTORE_BASE64 != '' }}
         with:
           name: android
@@ -306,7 +306,7 @@ jobs:
           releaseFiles: out/*.aab
           releaseName: ${{ steps.notes.outputs.name }}
           whatsNewDirectory: ${{ steps.notes.outputs.dir }}
-          track: internal
+          tracks: internal
           # A new app accepts only draft releases until its first review.
           status: ${{ vars.PLAY_RELEASE_STATUS || 'draft' }}
 
@@ -326,7 +326,7 @@ jobs:
       # Set when the four signing inputs exist, so each step asks one thing.
       CAN_SIGN_IOS: ${{ secrets.ASC_KEY_P8 != '' && secrets.IOS_DIST_CERT_P12 != '' && secrets.IOS_PROVISIONING_PROFILE != '' && vars.APPLE_TEAM_ID != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: oven-sh/setup-bun@v2
         with:
@@ -335,14 +335,14 @@ jobs:
       # Vitest 5, i18next 27 and nanoid 6 need Node 22 or later. The
       # runner image decides the default, so it is pinned here.
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '24'
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: native-web
           path: dist/
@@ -469,7 +469,7 @@ jobs:
           xcrun altool --upload-app --type ios --file out/*.ipa \
             --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ env.IS_RELEASE == 'true' && env.CAN_SIGN_IOS == 'true' }}
         with:
           name: ios
@@ -490,9 +490,9 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: artifacts/
 
