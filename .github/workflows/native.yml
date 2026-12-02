@@ -315,7 +315,10 @@ jobs:
   # ==========================================================================
   ios:
     name: iOS
-    runs-on: macos-latest
+    # From April 2027 App Store Connect refuses a build made with an SDK
+    # older than iOS 27 (ITMS-90725). macos-latest still defaults to
+    # Xcode 26, and GitHub ships Xcode 27 on its own image, under this label.
+    runs-on: xcode-27
     needs: [web]
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
