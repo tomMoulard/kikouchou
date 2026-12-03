@@ -337,7 +337,7 @@ const MealPlannerPage = memo(function MealPlannerPage(): ReactElement {
 
   if (isLoading) {
     return (
-      <div className="container max-w-3xl py-6 md:py-8">
+      <div className="w-full pb-6 md:pb-8">
         <PageHeader title={t('meals.title')} />
         <div className="flex min-h-[200px] flex-1 items-center justify-center">
           <LoadingState variant="inline" size="lg" />
@@ -352,8 +352,8 @@ const MealPlannerPage = memo(function MealPlannerPage(): ReactElement {
 
   if (!tripIdFromUrl || !currentTrip || tripMismatch) {
     return (
-      <div className="container max-w-3xl py-6 md:py-8">
-        <PageHeader title={t('meals.title')} backLink="/trips" />
+      <div className="w-full pb-6 md:pb-8">
+        <PageHeader title={t('meals.title')} />
         <div className="flex min-h-[200px] flex-1 items-center justify-center">
           {isTripMissing ? (
             <TripNotOnDeviceState />
@@ -376,7 +376,7 @@ const MealPlannerPage = memo(function MealPlannerPage(): ReactElement {
 
   if (mealsError) {
     return (
-      <div className="container max-w-3xl py-6 md:py-8">
+      <div className="w-full pb-6 md:pb-8">
         <PageHeader title={t('meals.title')} />
         <ErrorDisplay
           error={mealsError}
@@ -401,7 +401,7 @@ const MealPlannerPage = memo(function MealPlannerPage(): ReactElement {
     : undefined;
 
   return (
-    <div className="container max-w-3xl space-y-6 py-6 md:py-8">
+    <div className="w-full space-y-6 pb-6 md:pb-8">
       <PageHeader title={t('meals.title')} description={t('meals.description')} />
 
       <ViewSwitcher

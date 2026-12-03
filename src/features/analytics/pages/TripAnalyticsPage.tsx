@@ -23,7 +23,7 @@ import { ErrorDisplay } from '@/components/shared/ErrorDisplay';
 import { LoadingState } from '@/components/shared/LoadingState';
 import { AnalyticsScopeSelector } from '@/features/analytics/components/AnalyticsScopeSelector';
 import { SpendTimelineChart } from '@/features/analytics/components/SpendTimelineChart';
-import { StatCard } from '@/features/analytics/components/StatCard';
+import { StatGroup, StatRow } from '@/features/analytics/components/StatGroup';
 import { useMoneyFormat } from '@/features/money/hooks/useMoneyFormat';
 import { useAnalyticsClock } from '@/features/analytics/hooks/useAnalyticsClock';
 import {
@@ -182,7 +182,7 @@ const TripAnalyticsPage = memo(function TripAnalyticsPage(): ReactElement {
 
   if (isLoading) {
     return (
-      <div className="container max-w-6xl py-6 md:py-8">
+      <div className="w-full pb-6 md:pb-8">
         <PageHeader title={t('analytics.tripTitle')} />
         <AnalyticsScopeSelector active="trip" tripHref={tripAnalyticsHref} />
         <div className="flex min-h-[200px] flex-1 items-center justify-center">
@@ -209,7 +209,7 @@ const TripAnalyticsPage = memo(function TripAnalyticsPage(): ReactElement {
   // The read failing is a real database problem, so it outranks everything.
   if (statsError) {
     return (
-      <div className="container max-w-6xl py-6 md:py-8">
+      <div className="w-full pb-6 md:pb-8">
         <PageHeader title={t('analytics.tripTitle')} />
         <AnalyticsScopeSelector active="trip" tripHref={tripAnalyticsHref} />
         <ErrorDisplay
@@ -231,8 +231,8 @@ const TripAnalyticsPage = memo(function TripAnalyticsPage(): ReactElement {
   // button that can never succeed, is the wrong answer to a mistyped URL.
   if (!tripIdFromUrl || trip === undefined || stats === null) {
     return (
-      <div className="container max-w-6xl py-6 md:py-8">
-        <PageHeader title={t('analytics.tripTitle')} backLink="/trips" />
+      <div className="w-full pb-6 md:pb-8">
+        <PageHeader title={t('analytics.tripTitle')} />
         <AnalyticsScopeSelector active="trip" tripHref={tripAnalyticsHref} />
         <div className="flex min-h-[200px] flex-1 items-center justify-center">
           {isTripMissing ? (
@@ -259,7 +259,7 @@ const TripAnalyticsPage = memo(function TripAnalyticsPage(): ReactElement {
 
   if (tripError) {
     return (
-      <div className="container max-w-6xl py-6 md:py-8">
+      <div className="w-full pb-6 md:pb-8">
         <PageHeader title={t('analytics.tripTitle')} />
         <AnalyticsScopeSelector active="trip" tripHref={tripAnalyticsHref} />
         <ErrorDisplay
@@ -277,7 +277,7 @@ const TripAnalyticsPage = memo(function TripAnalyticsPage(): ReactElement {
 
   if (isTripStatsEmpty(stats)) {
     return (
-      <div className="container max-w-6xl py-6 md:py-8">
+      <div className="w-full pb-6 md:pb-8">
         <PageHeader title={t('analytics.tripTitle')} />
         <AnalyticsScopeSelector active="trip" tripHref={tripAnalyticsHref} />
         <div className="flex min-h-[200px] flex-1 items-center justify-center">
@@ -300,99 +300,95 @@ const TripAnalyticsPage = memo(function TripAnalyticsPage(): ReactElement {
   // ==========================================================================
 
   return (
-    <div className="container max-w-6xl py-6 md:py-8">
+    <div className="w-full pb-6 md:pb-8">
       <PageHeader title={t('analytics.tripTitle')} />
 
       <AnalyticsScopeSelector active="trip" tripHref={tripAnalyticsHref} />
 
       <p className="mb-6 text-sm text-muted-foreground">{t('analytics.tripDescription')}</p>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {/* "People" and not "Guests": the Guests page lists rows, and one row
-            can stand for a couple or a family. Naming both "Guests" made the
-            two pages contradict each other. */}
-        <StatCard
-          label={t('analytics.people')}
-          value={stats.headcount}
-          hint={t('analytics.peopleHint', { count: stats.guestCount })}
-          testId="stat-people"
-        />
-        <StatCard
-          label={t('analytics.rooms')}
-          value={stats.roomCount}
-          testId="stat-rooms"
-        />
-        <StatCard
-          label={t('analytics.assignments')}
-          value={stats.assignmentCount}
-          testId="stat-assignments"
-        />
-        {/* Same label and same total as the all-trips page, with the arrivals
-            and departures split spelled out underneath rather than shown as
-            two unrelated cards. */}
-        <StatCard
-          label={t('analytics.transports')}
-          value={stats.transportCount}
-          hint={[
-            t('analytics.countArrivals', { count: stats.arrivalCount }),
-            t('analytics.countDepartures', { count: stats.departureCount }),
-          ].join(HINT_SEPARATOR)}
-          testId="stat-transports"
-        />
-        {/* A car journey is not a transport leg and the two must never be
-            added together: one car meeting three trains is one ride and three
-            legs. They sit side by side so the difference is visible rather
-            than explained. The count comes from `resolveRides()`, so a leg
-            carrying only a legacy `driverId` counts as the one-passenger
-            journey every transport surface draws it as. */}
-        <StatCard
-          label={t('analytics.rides')}
-          value={stats.rideCount}
-          testId="stat-rides"
-        />
-        <StatCard
-          label={t('analytics.vehicles')}
-          value={stats.vehicleCount}
-          testId="stat-vehicles"
-        />
-        {/* Money. The total is what the trip cost — expenses less incomes,
-            with transfers left out, because a guest paying another back moves
-            the group's own money rather than spending any. */}
-        <StatCard
-          label={t('analytics.spendTotal')}
-          value={formatMoney(stats.spendTotal)}
-          hint={t('analytics.spendTotalHint', { count: stats.expenseCount })}
-          href={moneyHref}
-          testId="stat-spend"
-        />
-        {/* Per person, not per guest row: a row can stand for a family. */}
-        <StatCard
-          label={t('analytics.spendPerPerson')}
-          value={formatMoney(spendPerPerson)}
-          hint={t('analytics.spendPerPersonHint', { count: stats.headcount })}
-          testId="stat-spend-per-person"
-        />
-        <StatCard
-          label={t('analytics.unsettledTotal')}
-          value={formatMoney(stats.unsettledTotal)}
-          hint={
-            stats.unsettledTotal === 0
-              ? t('analytics.unsettledSettled')
-              : t('analytics.unsettledTotalHint')
-          }
-          href={moneyHref}
-          testId="stat-unsettled"
-        />
+      {/* Three groups, not ten equal cards: the subject is named once, and
+          the numbers line up on the right where the eye can run down them.
+          Money leads, full width, because it is the figure people come for. */}
+      <div className="grid gap-4 md:grid-cols-2">
+        {/* The total is what the trip cost: expenses less incomes, with
+            transfers left out, because a guest paying another back moves the
+            group's own money rather than spending any. Per person, not per
+            guest row: a row can stand for a family. */}
+        <StatGroup title={t('analytics.groupMoney', 'Money')} className="md:col-span-2">
+          <StatRow
+            label={t('analytics.spendTotal')}
+            value={formatMoney(stats.spendTotal)}
+            hint={t('analytics.spendTotalHint', { count: stats.expenseCount })}
+            href={moneyHref}
+            testId="stat-spend"
+          />
+          <StatRow
+            label={t('analytics.spendPerPerson')}
+            value={formatMoney(spendPerPerson)}
+            hint={t('analytics.spendPerPersonHint', { count: stats.headcount })}
+            testId="stat-spend-per-person"
+          />
+          <StatRow
+            label={t('analytics.unsettledTotal')}
+            value={formatMoney(stats.unsettledTotal)}
+            hint={
+              stats.unsettledTotal === 0
+                ? t('analytics.unsettledSettled')
+                : t('analytics.unsettledTotalHint')
+            }
+            href={moneyHref}
+            testId="stat-unsettled"
+          />
+        </StatGroup>
 
-        {/* The one figure on this page with something to do about it: the run
-            sheet lists the very legs this counts. */}
-        <StatCard
-          label={t('analytics.pickupsNeedingDriver')}
-          value={stats.pickupsNeedingDriver}
-          hint={t('analytics.pickupsNeedingDriverHint', 'Open the run sheet')}
-          href={runSheetHref}
-          testId="stat-pickups"
-        />
+        {/* "People" and not "Guests": the Guests page lists rows, and one row
+            can stand for a couple or a family. */}
+        <StatGroup title={t('analytics.groupStay', 'Guests and rooms')}>
+          <StatRow
+            label={t('analytics.people')}
+            value={stats.headcount}
+            hint={t('analytics.peopleHint', { count: stats.guestCount })}
+            testId="stat-people"
+          />
+          <StatRow label={t('analytics.rooms')} value={stats.roomCount} testId="stat-rooms" />
+          <StatRow
+            label={t('analytics.assignments')}
+            value={stats.assignmentCount}
+            testId="stat-assignments"
+          />
+        </StatGroup>
+
+        {/* A car journey is not a transport leg and the two are never added
+            together: one car meeting three trains is one ride and three legs.
+            The ride count comes from `resolveRides()`. The pickups row is the
+            one figure here with something to do about it, so it links to the
+            run sheet and turns amber when it is not zero. */}
+        <StatGroup title={t('analytics.groupTravel', 'Travel')}>
+          <StatRow
+            label={t('analytics.transports')}
+            value={stats.transportCount}
+            hint={[
+              t('analytics.countArrivals', { count: stats.arrivalCount }),
+              t('analytics.countDepartures', { count: stats.departureCount }),
+            ].join(HINT_SEPARATOR)}
+            testId="stat-transports"
+          />
+          <StatRow label={t('analytics.rides')} value={stats.rideCount} testId="stat-rides" />
+          <StatRow
+            label={t('analytics.vehicles')}
+            value={stats.vehicleCount}
+            testId="stat-vehicles"
+          />
+          <StatRow
+            label={t('analytics.pickupsNeedingDriver')}
+            value={stats.pickupsNeedingDriver}
+            hint={t('analytics.pickupsNeedingDriverHint', 'Open the run sheet')}
+            href={runSheetHref}
+            attention={stats.pickupsNeedingDriver > 0}
+            testId="stat-pickups"
+          />
+        </StatGroup>
       </div>
 
       {/* Under the cards rather than among them: the total says what the trip

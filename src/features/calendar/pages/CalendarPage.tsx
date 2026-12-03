@@ -91,7 +91,6 @@ import {
   CalendarDay,
   EventDetailDialog,
   CalendarTimeline,
-  CALENDAR_TIMELINE_LABEL_COLUMN_WIDTH_PX,
   TripSetupChecklist,
   type ActivityEventData,
   type AssignmentEventData,
@@ -120,10 +119,7 @@ import { computeBalances, type PersonBalance } from '@/features/money/lib/balanc
 import { loadTripMoney } from '@/features/money/lib/trip-money';
 import { buildGuestOverview } from '../utils/guest-overview';
 import { mergeSharedLegPills } from '../utils/transport-pills';
-import { buildCalendarTimelineDays } from '../utils/timeline-utils';
 import { getDateLocale } from '@/lib/i18n/date-locale';
-import { cn } from '@/lib/utils';
-import { timelineNeedsFullPageWidth } from '@/lib/utils/timeline-viewport-layout';
 import { tripHasDates } from '@/features/trips/utils/trip-window';
 import { captureDeletion, captureEvent, captureUsage } from '@/lib/posthog';
 
@@ -312,23 +308,6 @@ const CalendarPage = memo(function CalendarPage(): ReactElement {
       arrivals,
       departures,
     });
-
-  // The frame's own day-axis builder, so the width decision counts exactly the
-  // columns the timeline will draw.
-  const timelineDayCount = useMemo(
-    () =>
-      currentTrip
-        ? buildCalendarTimelineDays({
-            trip: currentTrip,
-            persons,
-            arrivals,
-            departures,
-            assignments,
-            todayKey: toLocalISODateString(today),
-          }).length
-        : 0,
-    [currentTrip, persons, arrivals, departures, assignments, today],
-  );
 
   // Track if user has manually navigated to avoid overwriting their selection
   const hasUserNavigatedRef = useRef(false);
@@ -1319,7 +1298,7 @@ const CalendarPage = memo(function CalendarPage(): ReactElement {
 
   if (isLoading) {
     return (
-      <div className="container max-w-6xl py-6 md:py-8">
+      <div className="w-full pb-6 md:pb-8">
         <PageHeader title={t('calendar.title')} />
         <div className="flex-1 flex items-center justify-center min-h-[400px]">
           <LoadingState variant="inline" size="lg" />
@@ -1342,8 +1321,8 @@ const CalendarPage = memo(function CalendarPage(): ReactElement {
     const error =
       roomsError ?? assignmentsError ?? personsError ?? transportsError ?? activitiesError;
     return (
-      <div className="container max-w-6xl py-6 md:py-8">
-        <PageHeader title={t('calendar.title')} backLink="/trips" />
+      <div className="w-full pb-6 md:pb-8">
+        <PageHeader title={t('calendar.title')} />
         <ErrorDisplay error={error} onRetry={() => window.location.reload()} />
       </div>
     );
@@ -1355,8 +1334,8 @@ const CalendarPage = memo(function CalendarPage(): ReactElement {
 
   if (!tripIdFromUrl || !currentTrip || tripMismatch) {
     return (
-      <div className="container max-w-6xl py-6 md:py-8">
-        <PageHeader title={t('calendar.title')} backLink="/trips" />
+      <div className="w-full pb-6 md:pb-8">
+        <PageHeader title={t('calendar.title')} />
         <div className="flex-1 flex items-center justify-center min-h-[400px]">
           {isTripMissing ? (
             <TripNotOnDeviceState />
@@ -1383,26 +1362,10 @@ const CalendarPage = memo(function CalendarPage(): ReactElement {
     eventsByDate.size > 0 || transportsByDate.size > 0 || activitiesByDate.size > 0;
 
   return (
-    <div
-      className={cn(
-        'py-6 md:py-8',
-        // A trip too long to show at once should not also be paying for a
-        // reading-width cap — that width is the day axis's to use. The month
-        // view is a fixed seven-column grid, so it keeps its cap. `container`
-        // goes with the cap: here it contributes only a 1536px max-width, no
-        // padding and no centring, which `main` owns.
-        currentView === 'timeline' &&
-          timelineNeedsFullPageWidth({
-            dayCount: timelineDayCount,
-            labelColumnWidth: CALENDAR_TIMELINE_LABEL_COLUMN_WIDTH_PX,
-          })
-          ? 'w-full'
-          : 'container max-w-6xl',
-      )}
-    >
+    // Every view uses the whole width of `main`, which owns the padding.
+    <div className="w-full pb-6 md:pb-8">
       <PageHeader
         title={t('calendar.title')}
-        description={currentTrip.name}
         titleAccessory={
           <ViewSwitcher
             value={currentView}

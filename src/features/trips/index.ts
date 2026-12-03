@@ -44,7 +44,6 @@ export type { TripsLocationMapProps } from './components/TripsLocationMap';
 
 export { GuestIdentitySelector } from './components/GuestIdentitySelector';
 
-export { PrintSummaryCard } from './components/PrintSummaryCard';
 
 export { ArchivedTripsSection } from './components/ArchivedTripsSection';
 export type { ArchivedTripsSectionProps } from './components/ArchivedTripsSection';

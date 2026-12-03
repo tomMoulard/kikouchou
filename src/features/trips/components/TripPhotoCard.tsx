@@ -37,16 +37,11 @@ interface TripPhotoCardProps {
 }
 
 // ============================================================================
-// Component
+// Hooks
 // ============================================================================
 
-/**
- * Shows a trip's cover photo, and replaces or removes it.
- */
-const TripPhotoCard = memo(function TripPhotoCard({
-  trip,
-  canEdit,
-}: TripPhotoCardProps): ReactElement | null {
+/** The trip's photo, read live, and the handler that saves a new one. */
+function useTripPhoto(trip: Trip) {
   const { t } = useTranslation();
   const { notifySuccess } = useOfflineAwareNotify();
   const [isSaving, setIsSaving] = useState(false);
@@ -83,6 +78,23 @@ const TripPhotoCard = memo(function TripPhotoCard({
     [notifySuccess, t, trip.id],
   );
 
+  return { url, alt, isSaving, handleChange };
+}
+
+// ============================================================================
+// Component
+// ============================================================================
+
+/**
+ * Shows a trip's cover photo, and replaces or removes it.
+ */
+const TripPhotoCard = memo(function TripPhotoCard({
+  trip,
+  canEdit,
+}: TripPhotoCardProps): ReactElement | null {
+  const { t } = useTranslation();
+  const { url, alt, isSaving, handleChange } = useTripPhoto(trip);
+
   // A viewer with no photo to look at gets no card at all.
   if (!canEdit && url === undefined) {
     return null;
@@ -116,9 +128,33 @@ const TripPhotoCard = memo(function TripPhotoCard({
   );
 });
 
+/**
+ * The same photo, as a field inside the trip form, for a trip this device
+ * may edit. It saves the moment a photo is picked, like the card did.
+ */
+const TripPhotoField = memo(function TripPhotoField({
+  trip,
+}: {
+  readonly trip: Trip;
+}): ReactElement {
+  const { t } = useTranslation();
+  const { url, alt, isSaving, handleChange } = useTripPhoto(trip);
+
+  return (
+    <PhotoField
+      label={t('photos.tripLabel', 'Cover photo')}
+      storedUrl={url}
+      value={undefined}
+      onChange={(change) => void handleChange(change)}
+      alt={alt}
+      disabled={isSaving}
+    />
+  );
+});
+
 // ============================================================================
 // Exports
 // ============================================================================
 
-export { TripPhotoCard };
+export { TripPhotoCard, TripPhotoField };
 export type { TripPhotoCardProps };

@@ -108,7 +108,7 @@ export const TransportScopeFilter = memo(function TransportScopeFilter({
             <Dialog open={isPickerOpen} onOpenChange={setIsPickerOpen}>
               <DialogContent className="sm:max-w-md">
                 <DialogHeader>
-                  <DialogTitle>{t('settings.guestIdentity', 'Who you are')}</DialogTitle>
+                  <DialogTitle>{t('settings.guestIdentity', 'Who are you?')}</DialogTitle>
                   <DialogDescription>
                     {t(
                       'settings.guestIdentityDescription',

@@ -13,6 +13,7 @@
 import {
   type ChangeEvent,
   type FormEvent,
+  type ReactNode,
   memo,
   useCallback,
   useEffect,
@@ -80,6 +81,12 @@ interface TripFormProps {
    * checklist's "Set the dates".
    */
   readonly focusField?: 'name' | 'dates';
+  /**
+   * Drawn between the name and the location: the cover photo, which the
+   * settings page passes in. It saves on its own the moment it is picked,
+   * so the form neither holds nor submits it.
+   */
+  readonly afterName?: ReactNode;
 }
 
 /**
@@ -152,6 +159,7 @@ const TripForm = memo(function TripForm({
   onCancel,
   onDirtyChange,
   focusField = 'name',
+  afterName,
 }: TripFormProps) {
   const { t } = useTranslation();
 
@@ -526,6 +534,8 @@ const TripForm = memo(function TripForm({
           </p>
         )}
       </div>
+
+      {afterName}
 
       {/* Location Field with Import Suggestions */}
       <div className="space-y-2">

@@ -58,8 +58,8 @@ export const TripCreatePage = memo(function TripCreatePage(): ReactElement {
    */
   const isShortLandscape = useShortLandscapeViewport();
   const containerClass = cn(
-    'container mx-auto max-w-2xl',
-    isShortLandscape ? 'py-2' : 'py-6 md:py-8',
+    'w-full',
+    isShortLandscape ? 'py-2' : 'pb-6 md:pb-8',
   );
   const headerClass = isShortLandscape ? 'gap-2 pb-2 md:pb-2' : undefined;
 
@@ -136,7 +136,7 @@ export const TripCreatePage = memo(function TripCreatePage(): ReactElement {
 
   return (
     <div className={containerClass}>
-      <PageHeader title={t('trips.new')} backLink="/trips" className={headerClass} />
+      <PageHeader title={t('trips.new')} className={headerClass} />
       <Card>
         <CardContent className={isShortLandscape ? 'pt-4' : 'pt-6'}>
           <TripCreateWizard

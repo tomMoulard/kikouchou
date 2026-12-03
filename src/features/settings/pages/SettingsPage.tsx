@@ -321,7 +321,7 @@ function SettingsPageComponent(): ReactElement {
   const { t } = useTranslation();
 
   return (
-    <div className="container mx-auto max-w-2xl">
+    <div className="w-full">
       <PageHeader
         title={t('settings.title', 'Settings')}
         description={t('settings.description', 'Manage your app preferences')}

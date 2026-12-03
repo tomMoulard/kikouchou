@@ -37,6 +37,7 @@
     "rooms": "Rooms",
     "persons": "Guests",
     "transports": "Transport",
+    "cars": "Cars",
     "settings": "Settings",
     "tripSettings": "Trip settings",
     "share": "Share",
@@ -76,6 +77,9 @@
   },
   "analytics": {
     "tripTitle": "Trip analytics",
+    "groupMoney": "Money",
+    "groupStay": "Guests and rooms",
+    "groupTravel": "Travel",
     "allTripsTitle": "All trips analytics",
     "tripDescription": "How many people, rooms, assignments, transport legs and car journeys this trip has (data on this device).",
     "allTripsDescription": "Totals and per-trip breakdown across every trip stored on this device.",
@@ -147,6 +151,8 @@
     },
     "spendTimelineCaption": "What the trip had cost, {{step}} · {{total}} in all",
     "spendTimelinePointTitle": "{{when}}: {{amount}} · {{total}} so far",
+    "spendTimelineHoverSpent": "Spent",
+    "spendTimelineHoverTotal": "Total so far",
     "spendTimelineWhen": "When",
     "spendTimelineRunningTotal": "Total so far",
     "spendTimelineAriaLabel_one": "What the trip had cost over time: 1 point, {{total}} in all",
@@ -173,7 +179,6 @@
     "title": "My trips",
     "new": "New trip",
     "settings": "Trip settings",
-    "settingsDescription": "The trip itself: its name, its dates, and who you are on it.",
     "deleteTitle": "Delete this trip",
     "deleteDescription": "Deletes the trip with its rooms, guests and travel.",
     "name": "Trip name",
@@ -209,6 +214,7 @@
     "clearDates": "Clear dates",
     "archive": "Archive",
     "unarchive": "Unarchive",
+    "print": "Print",
     "archived": {
       "title_one": "Archived ({{count}})",
       "title_other": "Archived ({{count}})",
@@ -584,6 +590,7 @@
     }
   },
   "transports": {
+    "seeRide": "See the ride",
     "title": "Transport",
     "arrivals": "Arrivals",
     "departures": "Departures",
@@ -1762,7 +1769,7 @@
     "clearDataConfirmDescription": "This will permanently delete all your trips, rooms, persons, and transport information. This action cannot be undone.",
     "dataCleared": "All data has been cleared",
     "clearDataFailed": "Failed to clear data. Please try again.",
-    "guestIdentity": "Who you are",
+    "guestIdentity": "Who are you?",
     "guestIdentityDescription": "Which guest this browser is, on the current trip",
     "guestIdentityCurrent": "On this trip you are",
     "guestIdentityNone": "Nobody in particular",
@@ -2008,6 +2015,7 @@
     "watch": "Watch for changes"
   },
   "rides": {
+    "emptyDescription": "Arrange a carpool or a pick-up, and the guests it carries will see it on their arrival.",
     "title": "Rides",
     "ride": "Ride",
     "rides_one": "{{count}} ride",

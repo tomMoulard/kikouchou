@@ -1586,3 +1586,21 @@ describe('TripForm unsaved changes', () => {
 
 });
 
+describe('TripForm: the slot after the name', () => {
+  it('draws what it is given between the name and the location', () => {
+    render(
+      <TripForm
+        trip={blankTrip()}
+        onSubmit={vi.fn()}
+        onCancel={vi.fn()}
+        afterName={<div data-testid="cover-photo-slot" />}
+      />,
+    );
+
+    const slot = screen.getByTestId('cover-photo-slot');
+    const name = document.getElementById('trip-name');
+    const location = document.getElementById('trip-location');
+    expect(name?.compareDocumentPosition(slot)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(location?.compareDocumentPosition(slot)).toBe(Node.DOCUMENT_POSITION_PRECEDING);
+  });
+});

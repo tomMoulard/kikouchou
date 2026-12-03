@@ -206,7 +206,8 @@ async function identifyAs(
  * @param tripId - The trip to open
  */
 async function openTransports(page: Page, tripId: string): Promise<void> {
-  await page.goto(`/trips/${tripId}/transports`);
+  // The driver's banner sits above the rides, on the Cars page.
+  await page.goto(`/trips/${tripId}/transports/vehicles`);
   await waitForRoute(page);
 }
 
@@ -236,10 +237,10 @@ test.describe('driver departure alert', () => {
 
     await openTransports(page, seeded.tripId);
 
-    // The transport list itself is up — so this is "the banner is absent",
-    // not "the page never rendered".
+    // The Cars page itself is up, so this is "the banner is absent", not
+    // "the page never rendered".
     await expect(
-      page.getByRole('heading', { name: /^transports?$/i }).first(),
+      page.getByRole('heading', { name: /^(cars|voitures)$/i }).first(),
     ).toBeVisible();
     await expect(page.getByRole('region', { name: LABELS.banner })).toBeHidden();
   });

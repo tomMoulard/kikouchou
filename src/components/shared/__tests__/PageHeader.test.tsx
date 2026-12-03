@@ -60,14 +60,7 @@ describe('PageHeader', () => {
     expect(container.querySelector('.shrink-0')).toBeNull();
   });
 
-  it('renders back link when backLink is provided', () => {
-    render(<PageHeader title="Edit" backLink="/trips" />);
-    const link = screen.getByRole('link');
-    expect(link).toHaveAttribute('href', '/trips');
-    expect(link).toHaveTextContent('common.back');
-  });
-
-  it('does not render back link when backLink is omitted', () => {
+  it('never draws a back link: the sidebar and the browser already go back', () => {
     render(<PageHeader title="Home" />);
     expect(screen.queryByRole('link')).toBeNull();
   });
@@ -80,19 +73,10 @@ describe('PageHeader', () => {
 });
 
 describe('PageHeader drawing', () => {
-  it('spaces the header, and draws the back link as a quiet focusable link', () => {
-    const { container } = render(<PageHeader title="Rooms" backLink="/trips" />);
+  it('spaces the header', () => {
+    const { container } = render(<PageHeader title="Rooms" />);
 
     expect(container.querySelector('header')).toHaveClass('flex', 'flex-col', 'gap-4', 'pb-4', 'md:pb-6');
-    const back = screen.getByRole('link', { name: 'common.back' });
-    expect(back).toHaveAttribute('href', '/trips');
-    expect(back).toHaveClass(
-      'inline-flex', 'items-center', 'gap-1.5', 'text-sm', 'text-muted-foreground',
-      'transition-colors', 'hover:text-foreground',
-      'focus-visible:outline-none', 'focus-visible:ring-2', 'focus-visible:ring-ring', 'focus-visible:ring-offset-2',
-      'rounded-sm',
-    );
-    expect(back.querySelector('svg')).toHaveClass('size-4');
   });
 
   it('draws a clickable title as a plain, focusable button', () => {

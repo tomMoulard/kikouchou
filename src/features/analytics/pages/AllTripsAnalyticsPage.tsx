@@ -190,8 +190,8 @@ const AllTripsAnalyticsPage = memo(function AllTripsAnalyticsPage(): ReactElemen
 
   if (isTripsLoading || result === undefined || areStatsStale) {
     return (
-      <div className="container max-w-6xl py-6 md:py-8">
-        <PageHeader title={t('analytics.allTripsTitle')} backLink="/trips" />
+      <div className="w-full pb-6 md:pb-8">
+        <PageHeader title={t('analytics.allTripsTitle')} />
         <AnalyticsScopeSelector active="all" tripHref={tripScopeHref} />
         <div className="flex min-h-[200px] flex-1 items-center justify-center">
           <LoadingState variant="inline" size="lg" />
@@ -206,8 +206,8 @@ const AllTripsAnalyticsPage = memo(function AllTripsAnalyticsPage(): ReactElemen
 
   if (tripsError ?? result.error) {
     return (
-      <div className="container max-w-6xl py-6 md:py-8">
-        <PageHeader title={t('analytics.allTripsTitle')} backLink="/trips" />
+      <div className="w-full pb-6 md:pb-8">
+        <PageHeader title={t('analytics.allTripsTitle')} />
         <AnalyticsScopeSelector active="all" tripHref={tripScopeHref} />
         <ErrorDisplay error={tripsError ?? result.error} onRetry={handleRetry} />
       </div>
@@ -220,8 +220,8 @@ const AllTripsAnalyticsPage = memo(function AllTripsAnalyticsPage(): ReactElemen
 
   if (trips.length === 0) {
     return (
-      <div className="container max-w-6xl py-6 md:py-8">
-        <PageHeader title={t('analytics.allTripsTitle')} backLink="/trips" />
+      <div className="w-full pb-6 md:pb-8">
+        <PageHeader title={t('analytics.allTripsTitle')} />
         <AnalyticsScopeSelector active="all" tripHref={tripScopeHref} />
         <div className="flex min-h-[200px] flex-1 items-center justify-center">
           <EmptyState
@@ -243,8 +243,8 @@ const AllTripsAnalyticsPage = memo(function AllTripsAnalyticsPage(): ReactElemen
   // ==========================================================================
 
   return (
-    <div className="container max-w-6xl py-6 md:py-8">
-      <PageHeader title={t('analytics.allTripsTitle')} backLink="/trips" />
+    <div className="w-full pb-6 md:pb-8">
+      <PageHeader title={t('analytics.allTripsTitle')} />
 
       <AnalyticsScopeSelector active="all" tripHref={tripScopeHref} />
 

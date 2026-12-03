@@ -16,8 +16,9 @@ import {
   sanitizeOptionalText,
   sanitizePersonData,
 } from '@/lib/db/sanitize';
+import { computeStayWidening } from '@/lib/db/stay-widening';
 import { createPersonId } from '@/lib/db/utils';
-import type { Expense, Person, PersonFormData, PersonId, TripId } from '@/types';
+import type { Expense, ISODateString, Person, PersonFormData, PersonId, TripId } from '@/types';
 import { getDefaultPersonColor, normalizePersonHeadcount } from '@/types';
 import { repositoryError } from '@/lib/db/repository-error';
 import { announceGuestChange, authorPatch } from '@/lib/notifications/guest-change';
@@ -382,6 +383,35 @@ export async function updatePersonWithOwnershipCheck(
     await db.persons.update(id, { ...patch, ...authorPatch(tripId, 'update') });
   });
   announceGuestChange(tripId, 'guests', id);
+}
+
+/**
+ * Widens the guest's stated stay so that it covers a room booking.
+ *
+ * Called by every booking write. A room night means the guest is there, and
+ * the timelines draw a booking clipped to the stay, so a booking outside the
+ * stay saved and showed nothing new until the stay moved with it. See
+ * `lib/db/stay-widening` for which stay is widened and which guests are left
+ * alone.
+ *
+ * @param tripId - The trip the booking belongs to
+ * @param personId - The guest the booking is for
+ * @param startDate - The booking's check-in day
+ * @param endDate - The booking's check-out day
+ */
+export async function widenGuestStayToCoverBooking(
+  tripId: TripId,
+  personId: PersonId,
+  startDate: ISODateString,
+  endDate: ISODateString,
+): Promise<void> {
+  const person = await db.persons.get(personId);
+  if (!person || person.tripId !== tripId) return;
+
+  const patch = computeStayWidening(person, { startDate, endDate });
+  if (!patch) return;
+
+  await updatePersonWithOwnershipCheck(personId, tripId, patch);
 }
 
 /**

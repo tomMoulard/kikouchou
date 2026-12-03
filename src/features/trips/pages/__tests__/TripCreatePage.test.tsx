@@ -185,7 +185,7 @@ describe('TripCreatePage', () => {
 
     /** The page's outermost element, the one carrying the vertical padding. */
     function getFrame(): Element | null {
-      return document.querySelector('.container');
+      return document.querySelector('.w-full');
     }
 
     it('spends less height on its own frame', () => {
@@ -194,7 +194,7 @@ describe('TripCreatePage', () => {
       render(<TripCreatePage />, { withProviders: false });
 
       expect(getFrame()).toHaveClass('py-2');
-      expect(getFrame()).not.toHaveClass('py-6');
+      expect(getFrame()).not.toHaveClass('pb-6');
     });
 
     it('keeps the usual frame once the phone is upright', () => {
@@ -202,7 +202,7 @@ describe('TripCreatePage', () => {
 
       render(<TripCreatePage />, { withProviders: false });
 
-      expect(getFrame()).toHaveClass('py-6');
+      expect(getFrame()).toHaveClass('pb-6');
       expect(getFrame()).not.toHaveClass('py-2');
     });
 

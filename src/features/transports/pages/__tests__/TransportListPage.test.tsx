@@ -212,7 +212,7 @@ vi.mock('@/features/transports/components/AddRunsToCalendarButton', () => ({
   AddRunsToCalendarButton: () => <div data-testid="add-runs-to-calendar" />,
 }));
 
-import { TransportListPage } from '../TransportListPage';
+import { RideBoard, TransportListPage } from '../TransportListPage';
 import { useTripIdentity } from '@/hooks';
 import { useTripContext } from '@/contexts/TripContext';
 import { useTransportContext } from '@/contexts/TransportContext';
@@ -472,10 +472,10 @@ describe('TransportListPage', () => {
       error: null,
       deleteTransport: vi.fn().mockResolvedValue(undefined),
     } as unknown as ReturnType<typeof useTransportContext>);
-    render(<TransportListPage />, { withProviders: false });
+    render(<RideBoard />, { withProviders: false });
 
     // Nothing migrates the old shape, so `resolveRides` reads it as a journey
-    // of one and the list draws it as a ride — which is what makes the driver
+    // of one and the rides board draws it as a ride — which is what makes the driver
     // and the passenger appear together instead of on unrelated rows.
     const card = screen.getByRole('article');
     expect(within(card).getByText('rides.driver:')).toBeInTheDocument();
@@ -483,6 +483,38 @@ describe('TransportListPage', () => {
     expect(within(card).getByText('Alice')).toBeInTheDocument();
     // The old pickup plea belongs to the leg card, which this row is not.
     expect(screen.queryByText('transports.needsPickup')).not.toBeInTheDocument();
+  });
+
+  it('shows a legacy driver-only leg on the Transport page with its driver and a link to the ride', () => {
+    const pickupTransport: Transport = {
+      ...mockArrival,
+      needsPickup: true,
+      driverId: 'person-2' as Transport['driverId'],
+    };
+    vi.mocked(usePersonContext).mockReturnValue({
+      persons: [mockPerson, mockDriver],
+      isLoading: false,
+      error: null,
+      getPersonById: vi.fn(),
+    } as unknown as ReturnType<typeof usePersonContext>);
+    vi.mocked(useTransportContext).mockReturnValue({
+      arrivals: [pickupTransport],
+      departures: [],
+      upcomingPickups: [],
+      nowMs: Date.now(),
+      isLoading: false,
+      error: null,
+      deleteTransport: vi.fn().mockResolvedValue(undefined),
+    } as unknown as ReturnType<typeof useTransportContext>);
+    render(<TransportListPage />, { withProviders: false });
+
+    const card = screen.getByRole('article');
+    expect(within(card).getByText(/transports\.driver/)).toBeInTheDocument();
+    expect(within(card).getByText(/Bob/)).toBeInTheDocument();
+    expect(within(card).getByRole('link', { name: 'transports.seeRide' })).toHaveAttribute(
+      'href',
+      '/trips/trip-1/transports/vehicles',
+    );
   });
 
   it('folds three legs sharing a car into a single ride card', () => {
@@ -533,7 +565,7 @@ describe('TransportListPage', () => {
       error: null,
       deleteTransport: vi.fn().mockResolvedValue(undefined),
     } as unknown as ReturnType<typeof useTransportContext>);
-    render(<TransportListPage />, { withProviders: false });
+    const { unmount } = render(<RideBoard />, { withProviders: false });
 
     // One card for the car, not three unrelated rows for the three people in it
     const cards = screen.getAllByRole('article');
@@ -545,6 +577,14 @@ describe('TransportListPage', () => {
     expect(within(card).getByText('Dave')).toBeInTheDocument();
     expect(within(card).getByText('Bob')).toBeInTheDocument();
     expect(within(card).getByText('Rented Espace')).toBeInTheDocument();
+    unmount();
+
+    // The Transport page draws the three guests' own legs, each pointing at the
+    // car, and no car card.
+    render(<TransportListPage />, { withProviders: false });
+    expect(screen.getAllByRole('article')).toHaveLength(3);
+    expect(screen.getAllByRole('link', { name: 'transports.seeRide' })).toHaveLength(3);
+    expect(screen.queryByText('Rented Espace')).not.toBeInTheDocument();
   });
 
   it('renders transport with transport number', () => {
@@ -675,8 +715,13 @@ describe('TransportListPage', () => {
       error: null,
       deleteTransport: vi.fn().mockResolvedValue(undefined),
     } as unknown as ReturnType<typeof useTransportContext>);
-    render(<TransportListPage />, { withProviders: false });
+    const { unmount } = render(<RideBoard />, { withProviders: false });
     expect(screen.getByTestId('upcoming-pickups')).toBeInTheDocument();
+    unmount();
+
+    // The requests for drivers are about cars: the Transport page has none.
+    render(<TransportListPage />, { withProviders: false });
+    expect(screen.queryByTestId('upcoming-pickups')).not.toBeInTheDocument();
   });
 
   it('does not render upcoming pickups section when every pickup has a driver', () => {
@@ -744,7 +789,7 @@ describe('TransportListPage', () => {
       error: null,
       deleteTransport: vi.fn().mockResolvedValue(undefined),
     } as unknown as ReturnType<typeof useTransportContext>);
-    render(<TransportListPage />, { withProviders: false });
+    render(<RideBoard />, { withProviders: false });
 
     // Somebody driving is a journey whether or not the leg asked for a pickup
     expect(screen.getByText('rides.driver:')).toBeInTheDocument();
@@ -905,23 +950,18 @@ describe('TransportListPage', () => {
   // ==========================================================================
 
   describe('the cars and rides actions', () => {
-    it('sends the Cars button to the sub-page under transports', async () => {
-      const user = userEvent.setup();
-
+    it('offers no ride or car control on the Transport page', () => {
       render(<TransportListPage />, { withProviders: false });
 
-      await user.click(screen.getByRole('button', { name: 'vehicles.title' }));
-
-      // Under `transports`, not beside it. The cars are deliberately out of the
-      // main navigation, so this button is the only way in and the path it uses
-      // is the one the router registers.
-      expect(mockNavigate).toHaveBeenCalledWith('/trips/trip-1/transports/vehicles');
+      // The cars have their own entry in the navigation now.
+      expect(screen.queryByRole('button', { name: 'vehicles.title' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'rides.new' })).not.toBeInTheDocument();
     });
 
     it('opens the ride dialog in create mode', async () => {
       const user = userEvent.setup();
 
-      render(<TransportListPage />, { withProviders: false });
+      render(<RideBoard />, { withProviders: false });
 
       expect(screen.queryByTestId('ride-dialog')).not.toBeInTheDocument();
 
@@ -986,7 +1026,7 @@ describe('TransportListPage', () => {
       ).not.toBeInTheDocument();
     });
 
-    it('offers a drag handle once there is a ride', () => {
+    it('offers no drag handle even once there is a ride, since no car is drawn here', () => {
       vi.mocked(useRideContext).mockReturnValue({
         rides: [
           {
@@ -1004,8 +1044,8 @@ describe('TransportListPage', () => {
       render(<TransportListPage />, { withProviders: false });
 
       expect(
-        screen.getByRole('button', { name: 'transports.dragToRide' }),
-      ).toBeInTheDocument();
+        screen.queryByRole('button', { name: 'transports.dragToRide' }),
+      ).not.toBeInTheDocument();
     });
   });
 });

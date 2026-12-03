@@ -22,7 +22,6 @@
 
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-import { dragOnto } from './support/drag';
 import { stubExternalMapServices } from './support/external-services';
 import { fixtureDate } from './support/fixture-dates';
 import { waitForRoute } from './support/routes';
@@ -46,7 +45,6 @@ const LABELS = {
   save: /^save$|^enregistrer$/i,
   confirmDelete: /^delete$|^supprimer$/i,
   actions: /^actions/i,
-  dragToRide: /drag onto a ride|glisser vers un trajet/i,
   useTyped: /^use “|^utiliser «/i,
 } as const;
 
@@ -87,7 +85,10 @@ const OTHER_PLACE = {
  * @param page - Playwright page object
  * @returns The seeded trip's id
  */
-async function openTransports(page: Page): Promise<string> {
+async function openTransports(
+  page: Page,
+  where: 'transports' | 'transports/vehicles' = 'transports/vehicles',
+): Promise<string> {
   // Before anything navigates: the meeting-point field debounces into a live
   // Nominatim search whose suggestion popover renders over the dialog's own
   // Save button and eats the click on it. Stubbed to an empty result rather
@@ -127,7 +128,8 @@ async function openTransports(page: Page): Promise<string> {
   });
   await seedPerson(page, tripId, 'Alice');
 
-  await page.goto(`/trips/${tripId}/transports`);
+  // The rides are on the Cars page; a guest's own leg is on Transport.
+  await page.goto(`/trips/${tripId}/${where}`);
   await waitForRoute(page);
 
   return tripId;
@@ -227,7 +229,7 @@ async function storedRides(
 // ============================================================================
 
 test.describe('arranging a car journey', () => {
-  test('a pickup created from the transport list is stored and drawn', async ({
+  test('a pickup created from the Cars page is stored and drawn', async ({
     page,
   }) => {
     const tripId = await openTransports(page);
@@ -301,7 +303,7 @@ test.describe('arranging a car journey', () => {
   test('a ride can be made from inside the transport dialog, and is selected', async ({
     page,
   }) => {
-    const tripId = await openTransports(page);
+    const tripId = await openTransports(page, 'transports');
 
     await page.getByRole('button', { name: LABELS.newTransport }).first().click();
 
@@ -363,91 +365,42 @@ test.describe('arranging a car journey', () => {
         location: PLACE.name,
       });
 
-    await page.goto(`/trips/${tripId}/transports`);
-    await waitForRoute(page);
-
     return { tripId, rideId, transportId };
-  }
-
-  /** The chronological list, which is not the pickup alert panel above it. */
-  function listCards(page: Page): { leg: Locator; ride: Locator } {
-    const list = page.getByRole('list', { name: /transport/i });
-    return {
-      leg: list.getByRole('article').filter({ hasText: 'Alice' }),
-      ride: list.getByRole('article').filter({ hasText: /pick-up|aller chercher/i }),
-    };
   }
 
   test('a car journey and a guest\'s leg are not the same rectangle', async ({
     page,
   }) => {
-    await seedRideAndLooseLeg(page);
+    const { tripId } = await seedRideAndLooseLeg(page);
 
-    const { leg, ride } = listCards(page);
-
-    // One is a vehicle carrying people, the other a person needing carrying.
-    // For a while they were the same card and nothing in the shape said which
-    // was which.
+    // One is a vehicle carrying people, the other a person needing carrying,
+    // and they now live on two pages: the leg on Transport, the car on Cars.
     const border = (locator: Locator) =>
       locator.evaluate((el) => {
         const style = getComputedStyle(el);
         return { style: style.borderLeftStyle, width: style.borderLeftWidth };
       });
 
-    const [legBorder, rideBorder] = await Promise.all([border(leg), border(ride)]);
+    await page.goto(`/trips/${tripId}/transports`);
+    await waitForRoute(page);
+    const leg = page
+      .getByRole('list', { name: /^transports?$/i })
+      .getByRole('article')
+      .filter({ hasText: 'Alice' });
+    const legBorder = await border(leg);
+    // And the leg says it is in no car, with a name a screen reader reaches.
+    await expect(leg.getByText(/not in a car|pas dans une voiture/i)).toBeVisible();
+
+    await page.goto(`/trips/${tripId}/transports/vehicles`);
+    await waitForRoute(page);
+    const ride = page
+      .getByRole('list', { name: /^rides$|^trajets$/i })
+      .getByRole('article')
+      .filter({ hasText: /pick-up|aller chercher/i });
+    const rideBorder = await border(ride);
 
     expect(legBorder.style).toBe('dashed');
     expect(rideBorder.style).toBe('solid');
     expect(parseFloat(rideBorder.width)).toBeGreaterThan(parseFloat(legBorder.width));
-
-    // And the leg says it is in no car, with a name a screen reader reaches.
-    await expect(leg.getByText(/not in a car|pas dans une voiture/i)).toBeVisible();
-  });
-
-  test('a leg dragged onto a ride card joins it', async ({ page, isMobile }) => {
-    // Desktop only, and not because the feature is desktop-only: the grid puts
-    // the two cards side by side from `sm` up, while a phone stacks them ~340px
-    // apart in a 727px viewport with the alert panel above, so they are never
-    // both on screen. A real finger can still do this — dnd-kit auto-scrolls
-    // when the pointer nears an edge — but a synthetic drag cannot drive that,
-    // and `page.mouse` aimed below the fold presses on nothing.
-    //
-    // The capability is reachable on a phone regardless: the same move is the
-    // Ride select in the leg's own dialog, which is also the keyboard path.
-    test.skip(isMobile === true, 'a pointer drag needs both cards on screen at once');
-
-    const { rideId, transportId } = await seedRideAndLooseLeg(page);
-    const { leg, ride } = listCards(page);
-
-    await dragOnto(page, leg.getByRole('button', { name: LABELS.dragToRide }), ride);
-
-    // Stored on the *leg*, never as a list on the ride: membership is a scalar
-    // so two guests joining the same car offline both survive the merge.
-    await expect
-      .poll(async () =>
-        page.evaluate((id: string) => {
-          return new Promise<string | undefined>((resolve, reject) => {
-            const request = indexedDB.open('kikouchou');
-            request.onerror = () => reject(new Error('Failed to open database'));
-            request.onsuccess = () => {
-              const database = request.result,
-                row = database
-                  .transaction('transports', 'readonly')
-                  .objectStore('transports')
-                  .get(id);
-              row.onsuccess = () => {
-                const stored = row.result as { rideId?: string } | undefined;
-                database.close();
-                resolve(stored?.rideId);
-              };
-              row.onerror = () => {
-                database.close();
-                reject(new Error('Failed to read the transport'));
-              };
-            };
-          });
-        }, transportId),
-      )
-      .toBe(rideId);
   });
 });

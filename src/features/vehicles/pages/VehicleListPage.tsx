@@ -1,7 +1,11 @@
 /**
  * @fileoverview Vehicle List Page — the cars available to one trip.
  *
- * Route: /trips/:tripId/vehicles
+ * Route: /trips/:tripId/transports/vehicles
+ *
+ * Everything with a car in it: the trip's cars, then the rides they drive
+ * (carpools and pick-ups). The Transport page keeps the guests' own arrivals
+ * and departures, and links each one to the ride it is in.
  *
  * A car is entered once here and then picked per ride, so "the rented Espace"
  * is not retyped for every airport run and "which car has the boosters in it"
@@ -32,6 +36,7 @@ import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorDisplay } from '@/components/shared/ErrorDisplay';
 import { LoadingState } from '@/components/shared/LoadingState';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { RideBoard } from '@/features/transports/pages/TransportListPage';
 import { VehicleDialog } from '@/features/vehicles/components/VehicleDialog';
 import { useOfflineAwareNotify } from '@/hooks';
 import { useTripAccess } from '@/hooks/useTripAccess';
@@ -315,12 +320,9 @@ const VehicleListPage = memo(function VehicleListPage(): ReactElement {
 
   if (isLoading) {
     return (
-      <div className="container max-w-6xl py-6 md:py-8">
+      <div className="w-full pb-6 md:pb-8">
         <PageHeader
           title={t('vehicles.title')}
-          backLink={
-            tripIdFromUrl ? `/trips/${tripIdFromUrl}/transports` : '/trips'
-          }
         />
         <div className="flex min-h-[200px] flex-1 items-center justify-center">
           <LoadingState variant="inline" size="lg" />
@@ -335,8 +337,8 @@ const VehicleListPage = memo(function VehicleListPage(): ReactElement {
 
   if (!tripIdFromUrl || !currentTrip || tripMismatch) {
     return (
-      <div className="container max-w-6xl py-6 md:py-8">
-        <PageHeader title={t('vehicles.title')} backLink="/trips" />
+      <div className="w-full pb-6 md:pb-8">
+        <PageHeader title={t('vehicles.title')} />
         <div className="flex min-h-[200px] flex-1 items-center justify-center">
           {isTripMissing ? (
             <TripNotOnDeviceState />
@@ -362,10 +364,9 @@ const VehicleListPage = memo(function VehicleListPage(): ReactElement {
 
   if (vehiclesError) {
     return (
-      <div className="container max-w-6xl py-6 md:py-8">
+      <div className="w-full pb-6 md:pb-8">
         <PageHeader
           title={t('vehicles.title')}
-          backLink={`/trips/${tripIdFromUrl}/transports`}
         />
         <ErrorDisplay
           error={vehiclesError}
@@ -381,11 +382,10 @@ const VehicleListPage = memo(function VehicleListPage(): ReactElement {
   // ============================================================================
 
   return (
-    <div className="container max-w-6xl py-6 md:py-8">
+    <div className="w-full pb-6 md:pb-8">
       <PageHeader
         title={t('vehicles.title')}
         description={t('vehicles.description')}
-        backLink={`/trips/${tripIdFromUrl}/transports`}
         action={
           vehicles.length > 0 && canEdit ? (
             <Button onClick={handleCreate}>
@@ -429,6 +429,11 @@ const VehicleListPage = memo(function VehicleListPage(): ReactElement {
           ))}
         </ul>
       )}
+
+      {/* The rides these cars drive: carpools and pick-ups. */}
+      <div className="mt-10">
+        <RideBoard />
+      </div>
 
       <VehicleDialog
         vehicle={editingVehicle}

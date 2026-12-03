@@ -169,11 +169,13 @@ async function readTripDates(
 async function expectCalendarPage(page: Page, tripName: string): Promise<string> {
   await expect(page).toHaveURL(/\/trips\/[^/]+\/calendar/);
 
-  // Scoped to the page's own header: the trip name is also painted in the top
-  // banner and the sidebar, because it is the current trip.
+  // The calendar's own header names the page only. The trip shows as the
+  // current trip, in the top banner or the sidebar, whichever is on screen.
   const header = page.locator('main header').first();
   await expect(header.getByRole('heading', { level: 1 })).toHaveText(/calendar/i);
-  await expect(header.getByText(tripName, { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(tripName, { exact: true }).filter({ visible: true }).first(),
+  ).toBeVisible();
 
   const tripId = /\/trips\/([^/]+)\/calendar/.exec(page.url())?.[1];
   expect(tripId).toBeTruthy();

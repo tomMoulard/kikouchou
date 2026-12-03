@@ -2,27 +2,18 @@
  * @fileoverview The transports page's pointer-free paths and its URL handling.
  *
  * Beside the menus covered in `TransportListPage.actions.test`, a leg card can
- * be opened from the keyboard, a leg can be dropped into a car, and the page
- * cleans `?new=1` out of the URL after acting on it. What the card says to a
- * screen reader changes with who is driving, which is asserted here rather than
- * left to the eye.
- *
- * The drop is driven through the `DndContext` props the page registers: dnd-kit
- * pointer sensors do not work in jsdom, so a synthetic drag would assert the
- * test harness rather than the page.
+ * be opened from the keyboard, and the page cleans `?new=1` out of the URL
+ * after acting on it. What the card says to a screen reader changes with who is
+ * driving, which is asserted here rather than left to the eye.
  *
  * @module features/transports/pages/__tests__/TransportListPage.interactions.test
  */
 
-import type { ReactElement } from 'react';
 import { format } from 'date-fns';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { act } from 'react';
-import type { Active, DndContextProps, Over } from '@dnd-kit/core';
 
 import { render, screen, userEvent, waitFor } from '@/test/utils';
-import type { Person, Ride, Transport, TransportId, Trip } from '@/types';
-import type { DroppableRideData } from '@/features/transports/components/DroppableRide';
+import type { Person, Transport, Trip } from '@/types';
 
 // ============================================================================
 // Fixture dates
@@ -95,13 +86,6 @@ const drivenArrival: Transport = {
   driverId: bob.id,
 } as Transport;
 
-const ride: Ride = {
-  id: 'ride-1' as Ride['id'],
-  tripId: 'trip-1' as Ride['tripId'],
-  direction: 'pickup',
-  meetDatetime: daysFromNow(7, 13, 30) as Ride['meetDatetime'],
-  location: 'Paris CDG',
-} as Ride;
 
 // ============================================================================
 // Mocks
@@ -111,20 +95,6 @@ const mockNavigate = vi.fn();
 const mockSetCurrentTrip = vi.fn();
 const mockSetTransportRide = vi.fn();
 const mockNotifySuccess = vi.fn();
-
-/** The props the page last gave dnd-kit. */
-let dndProps: DndContextProps | null = null;
-
-vi.mock('@dnd-kit/core', async () => {
-  const actual = await vi.importActual<typeof import('@dnd-kit/core')>('@dnd-kit/core');
-  return {
-    ...actual,
-    DndContext: (props: DndContextProps): ReactElement => {
-      dndProps = props;
-      return <actual.DndContext {...props} />;
-    },
-  };
-});
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom');
@@ -270,42 +240,9 @@ function renderPage(route = '/trips/trip-1/transports') {
   return render(<TransportListPage />, { initialRoute: route, withProviders: false });
 }
 
-/** dnd-kit's `active` for a leg handle. */
-function draggedLeg(transportId: TransportId): Active {
-  return {
-    id: `leg-${transportId}`,
-    data: { current: { transportId } },
-    rect: { current: { initial: null, translated: null } },
-  } as unknown as Active;
-}
-
-/** dnd-kit's `over` for a car. */
-function overRide(rideId: Ride['id']): Over {
-  const data: DroppableRideData = { rideId };
-  return {
-    id: `ride-${rideId}`,
-    data: { current: data },
-    rect: {},
-    disabled: false,
-  } as unknown as Over;
-}
-
-function drop(active: Active, over: Over | null): void {
-  act(() => {
-    dndProps?.onDragEnd?.({ active, over } as Parameters<
-      NonNullable<DndContextProps['onDragEnd']>
-    >[0]);
-  });
-}
-
-// ============================================================================
-// Tests
-// ============================================================================
-
 describe('TransportListPage — the keyboard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    dndProps = null;
     mockSetTransportRide.mockResolvedValue(undefined);
     mockSetCurrentTrip.mockResolvedValue(undefined);
     resetMocks();
@@ -343,7 +280,6 @@ describe('TransportListPage — the keyboard', () => {
 describe('TransportListPage — what the card says', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    dndProps = null;
     mockSetTransportRide.mockResolvedValue(undefined);
     mockSetCurrentTrip.mockResolvedValue(undefined);
     resetMocks();
@@ -366,62 +302,9 @@ describe('TransportListPage — what the card says', () => {
   });
 });
 
-describe('TransportListPage — dropping a leg into a car', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    dndProps = null;
-    mockSetTransportRide.mockResolvedValue(undefined);
-    mockSetCurrentTrip.mockResolvedValue(undefined);
-    resetMocks();
-    vi.mocked(useRideContext).mockReturnValue({
-      rides: [ride],
-      vehicles: [],
-      isLoading: false,
-      error: null,
-      deleteRide: vi.fn().mockResolvedValue(undefined),
-      updateRide: vi.fn().mockResolvedValue(undefined),
-      setTransportRide: mockSetTransportRide,
-    } as unknown as ReturnType<typeof useRideContext>);
-  });
-
-  it('puts the leg in the car it was dropped on', async () => {
-    renderPage();
-
-    drop(draggedLeg(mockArrival.id), overRide(ride.id));
-
-    await waitFor(() => {
-      expect(mockSetTransportRide).toHaveBeenCalledWith(mockArrival.id, ride.id);
-    });
-    expect(mockNotifySuccess).toHaveBeenCalledWith('transports.addedToRide');
-  });
-
-  it('writes nothing when the leg is dropped on nothing', () => {
-    renderPage();
-
-    drop(draggedLeg(mockArrival.id), null);
-
-    expect(mockSetTransportRide).not.toHaveBeenCalled();
-  });
-
-  it('does not claim the leg joined the car when the write failed', async () => {
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
-    mockSetTransportRide.mockRejectedValue(new Error('offline'));
-    renderPage();
-
-    drop(draggedLeg(mockArrival.id), overRide(ride.id));
-
-    await waitFor(() => {
-      expect(mockSetTransportRide).toHaveBeenCalled();
-    });
-    expect(mockNotifySuccess).not.toHaveBeenCalledWith('transports.addedToRide');
-    consoleError.mockRestore();
-  });
-});
-
 describe('TransportListPage — the URL and the header', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    dndProps = null;
     mockSetTransportRide.mockResolvedValue(undefined);
     mockSetCurrentTrip.mockResolvedValue(undefined);
     resetMocks();

@@ -1600,3 +1600,109 @@ describe('assignment-repository, in detail', () => {
     ).rejects.toThrow('Assignment with ID "ghost" not found');
   });
 });
+
+// ============================================================================
+// A booking outside the guest's stay widens the stay
+// ============================================================================
+
+describe('a booking outside the stay', () => {
+  async function guestStaying(tripId: TripId, startDate: string, endDate: string) {
+    const person = await createPerson(tripId, {
+      name: 'Camille',
+      color: hexColor('#ef4444'),
+      stayStartDate: isoDate(startDate),
+      stayEndDate: isoDate(endDate),
+    });
+    return person.id;
+  }
+
+  it('widens the stay when an edit moves the booking earlier', async () => {
+    const tripId = await createTestTrip();
+    const roomId = await createTestRoom(tripId);
+    const personId = await guestStaying(tripId, '2024-07-17', '2024-07-22');
+    const assignment = await createAssignment(
+      tripId,
+      createTestAssignmentData(roomId, personId, {
+        startDate: isoDate('2024-07-17'),
+        endDate: isoDate('2024-07-22'),
+      }),
+    );
+
+    await updateAssignmentWithOwnershipCheck(assignment.id, tripId, {
+      startDate: isoDate('2024-07-02'),
+    });
+
+    const person = await db.persons.get(personId);
+    expect(person?.stayStartDate).toBe('2024-07-02');
+    expect(person?.stayEndDate).toBe('2024-07-22');
+  });
+
+  it('widens the stay when a new booking runs past the check-out', async () => {
+    const tripId = await createTestTrip();
+    const roomId = await createTestRoom(tripId);
+    const personId = await guestStaying(tripId, '2024-07-17', '2024-07-22');
+
+    await createAssignment(
+      tripId,
+      createTestAssignmentData(roomId, personId, {
+        startDate: isoDate('2024-07-18'),
+        endDate: isoDate('2024-07-25'),
+      }),
+    );
+
+    const person = await db.persons.get(personId);
+    expect(person?.stayStartDate).toBe('2024-07-17');
+    expect(person?.stayEndDate).toBe('2024-07-25');
+  });
+
+  it('widens the further stay the booking overlaps, not the first one', async () => {
+    const tripId = await createTestTrip();
+    const roomId = await createTestRoom(tripId);
+    const personId = await guestStaying(tripId, '2024-07-01', '2024-07-05');
+    await db.persons.update(personId, {
+      extraStays: [{ startDate: isoDate('2024-07-20'), endDate: isoDate('2024-07-24') }],
+    });
+
+    await createAssignment(
+      tripId,
+      createTestAssignmentData(roomId, personId, {
+        startDate: isoDate('2024-07-20'),
+        endDate: isoDate('2024-07-27'),
+      }),
+    );
+
+    const person = await db.persons.get(personId);
+    expect(person?.stayStartDate).toBe('2024-07-01');
+    expect(person?.stayEndDate).toBe('2024-07-05');
+    expect(person?.extraStays).toEqual([{ startDate: '2024-07-20', endDate: '2024-07-27' }]);
+  });
+
+  it('leaves the stay alone when the booking sits inside it', async () => {
+    const tripId = await createTestTrip();
+    const roomId = await createTestRoom(tripId);
+    const personId = await guestStaying(tripId, '2024-07-17', '2024-07-22');
+    const before = await db.persons.get(personId);
+
+    await createAssignment(
+      tripId,
+      createTestAssignmentData(roomId, personId, {
+        startDate: isoDate('2024-07-18'),
+        endDate: isoDate('2024-07-20'),
+      }),
+    );
+
+    expect(await db.persons.get(personId)).toEqual(before);
+  });
+
+  it('leaves a guest with no stated stay alone', async () => {
+    const tripId = await createTestTrip();
+    const roomId = await createTestRoom(tripId);
+    const personId = await createTestPerson(tripId);
+
+    await createAssignment(tripId, createTestAssignmentData(roomId, personId));
+
+    const person = await db.persons.get(personId);
+    expect(person?.stayStartDate).toBeUndefined();
+    expect(person?.stayEndDate).toBeUndefined();
+  });
+});

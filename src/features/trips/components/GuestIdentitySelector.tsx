@@ -240,7 +240,7 @@ export const GuestIdentitySelector = memo(function GuestIdentitySelector({
           >
             <SelectTrigger
               className="w-full sm:w-[240px]"
-              aria-label={t('settings.guestIdentity', 'Who you are')}
+              aria-label={t('settings.guestIdentity', 'Who are you?')}
               // The app defaults to French, so an e2e locator built from the
               // accessible name would pass or fail by locale.
               data-testid="guest-identity-select"
@@ -302,7 +302,7 @@ export const GuestIdentitySelector = memo(function GuestIdentitySelector({
             <UserCheck className="size-5 text-primary" aria-hidden="true" />
           </div>
           <div>
-            <CardTitle className="text-base">{t('settings.guestIdentity', 'Who you are')}</CardTitle>
+            <CardTitle className="text-base">{t('settings.guestIdentity', 'Who are you?')}</CardTitle>
             <CardDescription>
               {t(
                 'settings.guestIdentityDescription',

@@ -6,9 +6,6 @@
  */
 
 import { memo } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 
@@ -36,8 +33,6 @@ interface PageHeaderProps {
    * keyboard cannot reach and a screen reader never announces.
    */
   readonly onTitleClick?: () => void;
-  /** Optional URL for back navigation link */
-  readonly backLink?: string;
   /** Additional CSS classes for the header container */
   readonly className?: string;
 }
@@ -78,7 +73,6 @@ interface PageHeaderProps {
  * <PageHeader
  *   title="Edit Room"
  *   description="Update room details and capacity"
- *   backLink="/rooms"
  *   action={
  *     <Button variant="destructive">Delete Room</Button>
  *   }
@@ -87,7 +81,6 @@ interface PageHeaderProps {
  * // Header with multiple actions
  * <PageHeader
  *   title="Trip Details"
- *   backLink="/trips"
  *   action={
  *     <>
  *       <Button variant="outline">Share</Button>
@@ -103,31 +96,10 @@ const PageHeader = memo(({
   action,
   titleAccessory,
   onTitleClick,
-  backLink,
   className,
 }: PageHeaderProps): React.ReactElement => {
-  const { t } = useTranslation();
-
   return (
     <header className={cn('flex flex-col gap-4 pb-4 md:pb-6', className)}>
-      {/* Back navigation link */}
-      {backLink && (
-        <div>
-          <Link
-            to={backLink}
-            className={cn(
-              'inline-flex items-center gap-1.5 text-sm text-muted-foreground',
-              'transition-colors hover:text-foreground',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-              'rounded-sm',
-            )}
-          >
-            <ArrowLeft className="size-4" aria-hidden="true" />
-            <span>{t('common.back', 'Back')}</span>
-          </Link>
-        </div>
-      )}
-
       {/* Title row with action slot */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         {/* Title and description */}

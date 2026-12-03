@@ -22,20 +22,19 @@ import {
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useOfflineAwareNotify, useUnsavedChanges } from '@/hooks';
-import { Archive, ArchiveRestore, Eye, Share2, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, Eye, Printer, Share2, Trash2 } from 'lucide-react';
 
 import { PageHeader } from '@/components/shared/PageHeader';
 import { LoadingState } from '@/components/shared/LoadingState';
 import { ErrorDisplay } from '@/components/shared/ErrorDisplay';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { UnsavedChangesDialog } from '@/components/shared/UnsavedChangesDialog';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { GuestIdentitySelector } from '@/features/trips/components/GuestIdentitySelector';
-import { PrintSummaryCard } from '@/features/trips/components/PrintSummaryCard';
 import { TripTemplateCard } from '@/features/sharing/components/TripTemplateCard';
 import { TripDescriptionCard } from '@/features/trips/components/TripDescriptionCard';
-import { TripPhotoCard } from '@/features/trips/components/TripPhotoCard';
+import { TripPhotoCard, TripPhotoField } from '@/features/trips/components/TripPhotoCard';
 import { TripForm } from '@/features/trips/components/TripForm';
 import { DirectionsButton } from '@/features/transports/components/DirectionsButton';
 import { ShareDialog } from '@/features/sharing';
@@ -469,8 +468,8 @@ export const TripEditPage = memo(function TripEditPage(): ReactElement {
   // Error state - trip not found or load error
   if (loadError || !trip) {
     return (
-      <div className="container mx-auto max-w-2xl py-6 md:py-8">
-        <PageHeader title={t('trips.settings', 'Trip settings')} backLink="/trips" />
+      <div className="w-full pb-6 md:pb-8">
+        <PageHeader title={t('trips.settings', 'Trip settings')} />
         <ErrorDisplay
           error={loadError}
           title={t('errors.tripNotFound', 'Trip not found')}
@@ -491,16 +490,11 @@ export const TripEditPage = memo(function TripEditPage(): ReactElement {
 
   // Success state - the trip's own settings
   return (
-    <div className="container mx-auto max-w-2xl py-6 md:py-8">
+    <div className="w-full pb-6 md:pb-8">
       <PageHeader
         title={t('trips.settings', 'Trip settings')}
-        description={t(
-          'trips.settingsDescription',
-          'The trip itself: its name, its dates, and who you are on it.',
-        )}
-        backLink="/trips"
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               variant="outline"
@@ -531,6 +525,30 @@ export const TripEditPage = memo(function TripEditPage(): ReactElement {
                   : t('trips.archive')}
               </Button>
             )}
+            {/* The printable sheet: a thing done once, the morning everybody
+                leaves, so a button beside the other trip-wide actions rather
+                than a card or a navigation entry. */}
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void navigate(`/trips/${trip.id}/summary`)}
+              aria-label={t('settings.printSummary', 'Print the trip summary')}
+            >
+              <Printer className="mr-2 size-4" aria-hidden="true" />
+              {t('trips.print', 'Print')}
+            </Button>
+            {/* Beside share and archive, the other actions on the trip as a
+                whole. Outlined rather than solid red, so it does not lead the
+                page the way the old red header button did. */}
+            <Button
+              type="button"
+              variant="outline"
+              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+              onClick={handleOpenDeleteDialog}
+            >
+              <Trash2 className="mr-2 size-4" aria-hidden="true" />
+              {t('common.delete')}
+            </Button>
           </div>
         }
       />
@@ -545,6 +563,7 @@ export const TripEditPage = memo(function TripEditPage(): ReactElement {
                 onCancel={handleCancel}
                 onDirtyChange={handleDirtyChange}
                 focusField={focusField}
+                afterName={<TripPhotoField trip={trip} />}
               />
             ) : (
               // A read-only trip: the facts, and the one thing that can be done
@@ -606,8 +625,10 @@ export const TripEditPage = memo(function TripEditPage(): ReactElement {
           onDirtyChange={setIsDescriptionDirty}
         />
 
-        {/* The cover photo, saved the moment it is picked. */}
-        <TripPhotoCard trip={trip} canEdit={canEdit} />
+        {/* A member changes the cover photo in the form, between the name and
+            the location. A viewer trip has no form, so it still reads the
+            photo here. */}
+        {canEdit ? null : <TripPhotoCard trip={trip} canEdit={false} />}
 
         {/* Which guest this browser is — under the trip it belongs to, because
             the answer is per trip and means nothing without one. */}
@@ -618,27 +639,7 @@ export const TripEditPage = memo(function TripEditPage(): ReactElement {
             edit. */}
         {canEdit ? <TripTemplateCard trip={trip} /> : null}
 
-        {/* The printable sheet, reached from here rather than from a navigation
-            entry of its own: printing is an occasional action, not a section of
-            the trip. */}
-        <PrintSummaryCard />
 
-        {/* Last, on purpose. It led the page from the header, in red, above
-            the fields people came to change. */}
-        <Card className="border-destructive/40">
-          <CardHeader>
-            <CardTitle className="text-base">{t('trips.deleteTitle', 'Delete this trip')}</CardTitle>
-            <CardDescription>
-              {t('trips.deleteDescription', 'Deletes the trip with its rooms, guests and travel.')}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button variant="destructive" onClick={handleOpenDeleteDialog}>
-              <Trash2 className="mr-2 size-4" aria-hidden="true" />
-              {t('common.delete')}
-            </Button>
-          </CardContent>
-        </Card>
       </div>
 
       <ConfirmDialog

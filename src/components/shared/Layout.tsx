@@ -327,6 +327,13 @@ function isNavItemCurrent(item: NavItem, tripId: string | null, pathname: string
     return item.currentOn.includes(path);
   }
   const target = normalizePathname(buildNavPath(item, tripId));
+  const isOwnedElsewhere = (item.notCurrentOn ?? []).some((suffix) => {
+    const other = normalizePathname(buildNavPath({ ...item, pathSuffix: suffix }, tripId));
+    return path === other || path.startsWith(`${other}/`);
+  });
+  if (isOwnedElsewhere) {
+    return false;
+  }
   return path === target || path.startsWith(`${target}/`);
 }
 

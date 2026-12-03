@@ -14,13 +14,14 @@
  * @module features/analytics/components/SpendTimelineChart
  */
 
-import { type ReactElement, memo, useMemo } from 'react';
+import { type PointerEvent, type ReactElement, memo, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Locale, format, parseISO } from 'date-fns';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { SpendBucket, SpendTimeline } from '@/features/analytics/lib/spend-timeline';
 import { getDateLocale } from '@/lib/i18n/date-locale';
+import { cn } from '@/lib/utils';
 
 // ============================================================================
 // Constants
@@ -190,6 +191,31 @@ const SpendTimelineChart = memo(function SpendTimelineChart({
     return { points, ceiling, floor };
   }, [buckets, unit, locale]);
 
+  // The point nearest the pointer, read from where it sits across the drawing,
+  // so the reader sees the figure of the day under the mouse at once rather
+  // than after the browser's tooltip delay.
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+
+  const handlePointerMove = useCallback(
+    (event: PointerEvent<HTMLDivElement>) => {
+      const rect = event.currentTarget.getBoundingClientRect();
+      if (points.length === 0 || rect.width <= 0) return;
+      if (points.length === 1) {
+        setHoveredIndex(0);
+        return;
+      }
+      const fraction = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+      setHoveredIndex(Math.round(fraction * (points.length - 1)));
+    },
+    [points.length],
+  );
+
+  const handlePointerLeave = useCallback(() => {
+    setHoveredIndex(null);
+  }, []);
+
+  const hovered = hoveredIndex === null ? undefined : points[hoveredIndex];
+
   const linePath = useMemo(
     () =>
       points
@@ -293,19 +319,20 @@ const SpendTimelineChart = memo(function SpendTimelineChart({
             {formatMoney(floor)}
           </span>
 
-          {/* Hover targets, one per point, laid over the drawing. They are
-              HTML rather than SVG circles so the stretch cannot turn them into
-              ellipses, and so each carries its own native tooltip. */}
-          <div className="absolute inset-0 flex">
+          {/* The hover area. One handler over the whole drawing rather than one
+              box per point: the points sit at the edges and between, and boxes
+              of equal width put each point's target off centre. The boxes stay
+              as data for the tests and the e2e spec. */}
+          <div
+            className="absolute inset-0 flex"
+            onPointerMove={handlePointerMove}
+            onPointerLeave={handlePointerLeave}
+            data-testid="spend-timeline-hover-area"
+          >
             {points.map((point) => (
               <div
                 key={point.bucket.start}
                 className="min-w-0 flex-1"
-                title={t('analytics.spendTimelinePointTitle', {
-                  when: point.label,
-                  amount: formatMoney(point.bucket.amount),
-                  total: formatMoney(point.cumulative),
-                })}
                 data-testid="spend-timeline-point"
                 data-bucket-start={point.bucket.start}
                 data-bucket-amount={point.bucket.amount}
@@ -313,6 +340,47 @@ const SpendTimelineChart = memo(function SpendTimelineChart({
               />
             ))}
           </div>
+
+          {hovered ? (
+            <>
+              {/* Guide line and dot: computed geometry, so inline style. */}
+              <div
+                className="pointer-events-none absolute inset-y-0 w-px bg-primary/40"
+                style={{ left: `${(hovered.x / VIEW_WIDTH) * 100}%` }}
+                aria-hidden="true"
+              />
+              <div
+                className="pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-primary"
+                style={{
+                  left: `${(hovered.x / VIEW_WIDTH) * 100}%`,
+                  top: `${(hovered.y / VIEW_HEIGHT) * 100}%`,
+                }}
+                aria-hidden="true"
+              />
+              {/* The label sits on the side with room: right of the point in
+                  the first half, left of it in the second. */}
+              <div
+                className={cn(
+                  'pointer-events-none absolute top-1 z-10 whitespace-nowrap rounded-md border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md',
+                  hovered.x > VIEW_WIDTH / 2 ? '-translate-x-full -ml-2' : 'ml-2',
+                )}
+                style={{ left: `${(hovered.x / VIEW_WIDTH) * 100}%` }}
+                aria-hidden="true"
+                data-testid="spend-timeline-tooltip"
+                data-bucket-start={hovered.bucket.start}
+              >
+                <p className="font-medium">{hovered.label}</p>
+                <p className="flex justify-between gap-3">
+                  <span>{t('analytics.spendTimelineHoverSpent')}</span>
+                  <span className="tabular-nums">{formatMoney(hovered.bucket.amount)}</span>
+                </p>
+                <p className="flex justify-between gap-3 text-muted-foreground">
+                  <span>{t('analytics.spendTimelineHoverTotal')}</span>
+                  <span className="tabular-nums">{formatMoney(hovered.cumulative)}</span>
+                </p>
+              </div>
+            </>
+          ) : null}
         </div>
 
         {/* Spread between the two ends rather than one label per point: a label

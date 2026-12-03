@@ -604,8 +604,8 @@ export const TripSyncPage = memo(function TripSyncPage(): ReactElement {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto max-w-2xl py-6 md:py-8">
-        <PageHeader title={t('sharing.sync.pageTitle', 'Sync')} backLink="/trips" />
+      <div className="w-full pb-6 md:pb-8">
+        <PageHeader title={t('sharing.sync.pageTitle', 'Sync')} />
         <div className="flex justify-center">
           <LoadingState variant="inline" size="lg" />
         </div>
@@ -615,8 +615,8 @@ export const TripSyncPage = memo(function TripSyncPage(): ReactElement {
 
   if (loadError) {
     return (
-      <div className="container mx-auto max-w-2xl py-6 md:py-8">
-        <PageHeader title={t('sharing.sync.pageTitle', 'Sync')} backLink="/trips" />
+      <div className="w-full pb-6 md:pb-8">
+        <PageHeader title={t('sharing.sync.pageTitle', 'Sync')} />
         <ErrorDisplay
           error={loadError}
           title={t('sharing.sync.loadError', 'Could not load this trip')}
@@ -629,8 +629,8 @@ export const TripSyncPage = memo(function TripSyncPage(): ReactElement {
 
   if (!trip || !tripId) {
     return (
-      <div className="container mx-auto max-w-2xl py-6 md:py-8">
-        <PageHeader title={t('sharing.sync.pageTitle', 'Sync')} backLink="/trips" />
+      <div className="w-full pb-6 md:pb-8">
+        <PageHeader title={t('sharing.sync.pageTitle', 'Sync')} />
         <EmptyState
           icon={Luggage}
           title={t('sharing.sync.tripNotFound', 'Trip not found')}
@@ -648,14 +648,13 @@ export const TripSyncPage = memo(function TripSyncPage(): ReactElement {
   }
 
   return (
-    <div className="container mx-auto max-w-2xl py-6 md:py-8">
+    <div className="w-full pb-6 md:pb-8">
       {/* Back goes to the trip list, the same target the loading, error and
           not-found states use. It used to point at /settings, which was both
           inconsistent with those states and wrong for a trip-scoped route. */}
       <PageHeader
         title={t('sharing.sync.pageTitle', 'Sync')}
         description={trip.name}
-        backLink="/trips"
       />
 
       <Tabs defaultValue="import" className="mt-4">

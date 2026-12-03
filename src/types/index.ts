@@ -2179,6 +2179,7 @@ export const MOBILE_NAV_PAGES = [
   'activities',
   'meals',
   'transports',
+  'transports/vehicles',
   'analytics',
   'edit',
 ] as const;

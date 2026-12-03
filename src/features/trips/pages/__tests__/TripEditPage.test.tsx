@@ -85,13 +85,9 @@ vi.mock('@/features/trips/components/TripForm', () => ({
   ),
 }));
 
-// The two trip cards below the form: mounted here, driven by their own tests.
+// The trip card below the form: mounted here, driven by its own tests.
 vi.mock('@/features/trips/components/GuestIdentitySelector', () => ({
   GuestIdentitySelector: () => <div data-testid="guest-identity-selector" />,
-}));
-
-vi.mock('@/features/trips/components/PrintSummaryCard', () => ({
-  PrintSummaryCard: () => <div data-testid="print-summary-card" />,
 }));
 
 // The share dialog: mounted here, driven by its own tests. It reads the auth
@@ -138,7 +134,6 @@ describe('TripEditPage', () => {
   it('carries the cards that belong to the trip', async () => {
     render(<TripEditPage />, { withProviders: false });
     expect(await screen.findByTestId('guest-identity-selector')).toBeInTheDocument();
-    expect(screen.getByTestId('print-summary-card')).toBeInTheDocument();
     // The card decides for itself whether the flag lets it draw anything.
     expect(screen.getByTestId('trip-template-card')).toBeInTheDocument();
   });
@@ -177,19 +172,16 @@ describe('TripEditPage', () => {
     expect(await screen.findByText('common.delete')).toBeInTheDocument();
   });
 
-  // The red button led the page from the header, above the fields people
-  // came to change. It is the page's last control now.
-  it('puts the delete button after every other card', async () => {
+  // The trip-wide actions sit together in the header: share, archive, delete.
+  it('puts the delete button beside share, above every card', async () => {
     render(<TripEditPage />, { withProviders: false });
 
     const deleteButton = await screen.findByRole('button', { name: /common\.delete/ });
-    for (const card of ['trip-form', 'guest-identity-selector', 'print-summary-card']) {
-      expect(
-        screen.getByTestId(card).compareDocumentPosition(deleteButton) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
-    }
-    expect(screen.getByText('trips.deleteTitle')).toBeInTheDocument();
+    expect(screen.getByText('nav.share').closest('div')).toContainElement(deleteButton);
+    expect(
+      screen.getByTestId('trip-form').compareDocumentPosition(deleteButton) &
+        Node.DOCUMENT_POSITION_PRECEDING,
+    ).toBeTruthy();
   });
 
   it('hands the form the dates to focus when the address asks for them', async () => {
@@ -202,6 +194,18 @@ describe('TripEditPage', () => {
     render(<TripEditPage />, { withProviders: false });
 
     expect(await screen.findByTestId('trip-form')).toHaveAttribute('data-focus-field', 'name');
+  });
+
+  it('opens the printable summary from the header', async () => {
+    const { userEvent } = await import('@testing-library/user-event');
+    const user = userEvent.setup();
+    render(<TripEditPage />, { withProviders: false });
+
+    const printButton = await screen.findByRole('button', { name: 'settings.printSummary' });
+    expect(screen.getByText('nav.share').closest('div')).toContainElement(printButton);
+    await user.click(printButton);
+
+    expect(mockNavigate).toHaveBeenCalledWith('/trips/trip-1/summary');
   });
 
   it('opens the share dialog for this trip', async () => {
@@ -321,11 +325,10 @@ describe('TripEditPage', () => {
     });
   });
 
-  it('renders back link to trips', async () => {
+  it('draws no back link over the title', async () => {
     render(<TripEditPage />, { withProviders: false });
     await screen.findByText('trips.settings');
-    // The PageHeader with backLink="/trips" should render a link
-    expect(screen.getByText('trips.settings')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'common.back' })).not.toBeInTheDocument();
   });
 
   it('handles update error gracefully', async () => {

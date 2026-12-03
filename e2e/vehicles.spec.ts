@@ -208,9 +208,7 @@ test.describe('the trip’s cars', () => {
     await expect.poll(async () => await readStoredVehicles(page, tripId)).toEqual([]);
   });
 
-  test('is reached from the transport list, and is not in the navigation', async ({
-    page,
-  }) => {
+  test('has its own entry in the navigation, beside Transport', async ({ page, isMobile }) => {
     const { tripId } = await seedTrip(page, {
       name: 'Cars Route Trip',
       startDate: fixtureDate(1),
@@ -221,15 +219,23 @@ test.describe('the trip’s cars', () => {
     await page.goto(`/trips/${tripId}/transports`);
     await waitForRoute(page);
 
-    // Not in the sidebar or the mobile bar. Asserted against the navigation
-    // landmarks rather than the whole page, because the transport list itself
-    // carries the button we are about to press and a page-wide query would
-    // match that and pass while the nav entry was still there.
-    for (const nav of await page.getByRole('navigation').all()) {
-      await expect(nav.getByRole('link', { name: LABELS.cars })).toHaveCount(0);
-    }
+    // The Transport page holds the guests' own journeys and no Cars button:
+    // the cars and their rides have a page of their own.
+    await expect(page.getByRole('main').getByRole('button', { name: LABELS.cars })).toHaveCount(0);
 
-    await page.getByRole('button', { name: LABELS.cars }).first().click();
+    // A phone's bottom bar holds four pages; the rest, Cars among them, are
+    // in its "More" sheet.
+    if (isMobile) {
+      await page.getByRole('button', { name: /^(more|plus)$/i }).click();
+    }
+    // The rail and the bar draw links; the sheet draws buttons.
+    const nav = page.getByRole('navigation');
+    await nav
+      .getByRole('link', { name: LABELS.cars })
+      .or(nav.getByRole('button', { name: LABELS.cars }))
+      .filter({ visible: true })
+      .first()
+      .click();
     await waitForRoute(page);
 
     await expect(page).toHaveURL(new RegExp(`/trips/${tripId}/transports/vehicles$`));

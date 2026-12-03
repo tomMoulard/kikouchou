@@ -429,10 +429,9 @@ const TransportRunSheetPage = memo(function TransportRunSheetPage(): ReactElemen
 
   if (isLoading) {
     return (
-      <div className="container max-w-4xl py-6 md:py-8">
+      <div className="w-full pb-6 md:pb-8">
         <PageHeader
           title={t('transports.runSheet', 'Run sheet')}
-          backLink={tripIdFromUrl ? `/trips/${tripIdFromUrl}/transports` : '/trips'}
         />
         <div className="flex min-h-[200px] flex-1 items-center justify-center">
           <LoadingState variant="inline" size="lg" />
@@ -447,8 +446,8 @@ const TransportRunSheetPage = memo(function TransportRunSheetPage(): ReactElemen
 
   if (!tripIdFromUrl || !currentTrip || tripMismatch) {
     return (
-      <div className="container max-w-4xl py-6 md:py-8">
-        <PageHeader title={t('transports.runSheet', 'Run sheet')} backLink="/trips" />
+      <div className="w-full pb-6 md:pb-8">
+        <PageHeader title={t('transports.runSheet', 'Run sheet')} />
         <div className="flex min-h-[200px] flex-1 items-center justify-center">
           {isTripMissing ? (
             <TripNotOnDeviceState />
@@ -477,10 +476,9 @@ const TransportRunSheetPage = memo(function TransportRunSheetPage(): ReactElemen
 
   if (transportsError) {
     return (
-      <div className="container max-w-4xl py-6 md:py-8">
+      <div className="w-full pb-6 md:pb-8">
         <PageHeader
           title={t('transports.runSheet', 'Run sheet')}
-          backLink={`/trips/${tripIdFromUrl}/transports`}
         />
         <ErrorDisplay
           error={transportsError}
@@ -496,14 +494,13 @@ const TransportRunSheetPage = memo(function TransportRunSheetPage(): ReactElemen
   // ==========================================================================
 
   return (
-    <div className="container max-w-4xl py-6 md:py-8">
+    <div className="w-full pb-6 md:pb-8">
       <PageHeader
         title={t('transports.runSheet', 'Run sheet')}
         description={t(
           'transports.runSheetDescription',
           'Every arrival and departure, day by day. A flagged line still needs a driver.',
         )}
-        backLink={`/trips/${tripIdFromUrl}/transports`}
       />
 
       <ViewSwitcher

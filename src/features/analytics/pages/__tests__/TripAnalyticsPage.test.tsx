@@ -137,10 +137,13 @@ function mockTripContext(overrides: Partial<ReturnType<typeof useTripContext>> =
   } as ReturnType<typeof useTripContext>);
 }
 
-/** The value rendered under a stat card's label. */
+/** The value printed on the same row as a figure's label. */
 function statValue(label: string): string | null {
   const heading = screen.getAllByText(label)[0];
-  return heading?.closest('[data-slot="card"]')?.querySelector('p')?.textContent ?? null;
+  return (
+    heading?.closest('[data-slot="stat-row"]')?.querySelector('[data-slot="stat-value"]')
+      ?.textContent ?? null
+  );
 }
 
 // ============================================================================
@@ -240,7 +243,7 @@ describe('TripAnalyticsPage', () => {
       expect(screen.getByText('analytics.pickupsNeedingDriver')).toBeInTheDocument();
     });
 
-    // The figure is only useful if it can be acted on: the card is the way in.
+    // The figure is only useful if it can be acted on: the row is the way in.
     const link = screen
       .getByText('analytics.pickupsNeedingDriver')
       .closest('a');

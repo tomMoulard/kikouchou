@@ -326,7 +326,7 @@ describe('CalendarPage', () => {
     expect(screen.getByText('errors.tripNotFound')).toBeInTheDocument();
     expect(screen.getByText('errors.tripNotFoundDescription')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'calendar.title' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'common.back' })).toHaveAttribute('href', '/trips');
+    expect(screen.queryByRole('link', { name: 'common.back' })).not.toBeInTheDocument();
   });
 
   it('renders trip-not-found when tripId in URL mismatches context', () => {
@@ -346,9 +346,9 @@ describe('CalendarPage', () => {
     expect(screen.getByRole('radio', { name: 'calendar.view.timeline' })).toBeInTheDocument();
   });
 
-  it('renders the trip name as description', () => {
+  it('does not repeat the trip name under the title', () => {
     renderCalendarPage();
-    expect(screen.getByText('Test Trip')).toBeInTheDocument();
+    expect(screen.queryByText('Test Trip')).not.toBeInTheDocument();
   });
 
   /**

@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { render, screen } from '@/test/utils';
+import { fireEvent, render, screen } from '@/test/utils';
 import { SpendTimelineChart } from '@/features/analytics/components/SpendTimelineChart';
 import { buildSpendTimeline } from '@/features/analytics/lib/spend-timeline';
 import type { Expense, ExpenseKind, ISODateString, TripId } from '@/types';
@@ -113,6 +113,31 @@ describe('SpendTimelineChart', () => {
     expect(second?.getAttribute('data-bucket-start')).toBe('2026-07-02');
     expect(second?.getAttribute('data-bucket-amount')).toBe('25');
     expect(second?.getAttribute('data-bucket-total')).toBe('125');
+  });
+
+  it('shows the amount of the day under the mouse, and hides it when the mouse leaves', () => {
+    renderChart([line('2026-07-01', 100), line('2026-07-02', 25), line('2026-07-03', 5)]);
+    const overlay = screen.getByTestId('spend-timeline-hover-area');
+    overlay.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 300, height: 100, right: 300, bottom: 100, x: 0, y: 0 }) as DOMRect;
+
+    expect(screen.queryByTestId('spend-timeline-tooltip')).not.toBeInTheDocument();
+
+    // 140 of 300 is nearest the middle point, which sits at half the width.
+    fireEvent.pointerMove(overlay, { clientX: 140, clientY: 50 });
+    const tooltip = screen.getByTestId('spend-timeline-tooltip');
+    expect(tooltip).toHaveAttribute('data-bucket-start', '2026-07-02');
+    expect(tooltip).toHaveTextContent('25.00 EUR');
+    expect(tooltip).toHaveTextContent('125.00 EUR');
+
+    fireEvent.pointerMove(overlay, { clientX: 290, clientY: 50 });
+    expect(screen.getByTestId('spend-timeline-tooltip')).toHaveAttribute(
+      'data-bucket-start',
+      '2026-07-03',
+    );
+
+    fireEvent.pointerLeave(overlay);
+    expect(screen.queryByTestId('spend-timeline-tooltip')).not.toBeInTheDocument();
   });
 
   it('carries the same numbers in a table a screen reader can walk', () => {

@@ -38,7 +38,7 @@ import { seedPerson, seedRide, seedTransport, seedTrip } from './support/seed';
  * Both locales, because the suite runs against whichever the browser asks for.
  */
 const LABELS = {
-  identity: /^who you are$|^qui vous êtes$/i,
+  identity: /^who are you\?$|^qui êtes-vous\s?\?$/i,
   scopeMine: /only mine|seulement les miens/i,
   scopeAll: /everyone|tout le monde/i,
   hidden: /hidden|masqué/i,

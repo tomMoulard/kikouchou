@@ -54,11 +54,12 @@ test.use({ timezoneId: 'UTC' });
  */
 const LABELS = {
   transportList: /^transports?$/i,
+  rideList: /^rides$|^trajets$/i,
+  seeRide: /see the ride|voir le trajet/i,
   pickup: /pick-?up|aller chercher/i,
   meetAt: /meeting at 14:30|rendez-vous à 14:30/i,
   leaveAt: /leave at 13:45|départ à 13:45/i,
   passengers: /3 passengers|3 passagers/i,
-  noCar: /no car chosen|aucune voiture choisie/i,
 } as const;
 
 /** Where the car meets the three of them. */
@@ -150,7 +151,19 @@ async function seedSharedCarTrip(page: Page): Promise<{
 }
 
 /**
- * Opens a trip's transport list and waits for the lazy route to arrive.
+ * Opens a trip's Cars page, where the rides are drawn, and waits for the
+ * lazy route to arrive.
+ *
+ * @param page - Playwright page object
+ * @param tripId - The trip to open
+ */
+async function openRideList(page: Page, tripId: string): Promise<void> {
+  await page.goto(`/trips/${tripId}/transports/vehicles`);
+  await waitForRoute(page);
+}
+
+/**
+ * Opens a trip's Transport page, where the guests' own legs are drawn.
  *
  * @param page - Playwright page object
  * @param tripId - The trip to open
@@ -164,15 +177,15 @@ async function openTransportList(page: Page, tripId: string): Promise<void> {
 // Tests
 // ============================================================================
 
-test.describe('rides on the transport list', () => {
+test.describe('rides on the Cars page', () => {
   test('three guests in one car render as one card naming the driver and all three', async ({
     page,
   }) => {
     const { tripId, driverName, passengerNames } = await seedSharedCarTrip(page);
 
-    await openTransportList(page, tripId);
+    await openRideList(page, tripId);
 
-    const list = page.getByRole('list', { name: LABELS.transportList }),
+    const list = page.getByRole('list', { name: LABELS.rideList }),
       cards = list.getByRole('article');
 
     // One card for the car. Three would be the bug this whole unit exists for.
@@ -193,10 +206,10 @@ test.describe('rides on the transport list', () => {
   }) => {
     const { tripId } = await seedSharedCarTrip(page);
 
-    await openTransportList(page, tripId);
+    await openRideList(page, tripId);
 
     const card = page
-      .getByRole('list', { name: LABELS.transportList })
+      .getByRole('list', { name: LABELS.rideList })
       .getByRole('article')
       .first();
 
@@ -213,10 +226,10 @@ test.describe('rides on the transport list', () => {
   }) => {
     const { tripId } = await seedSharedCarTrip(page);
 
-    await openTransportList(page, tripId);
+    await openRideList(page, tripId);
 
     const card = page
-      .getByRole('list', { name: LABELS.transportList })
+      .getByRole('list', { name: LABELS.rideList })
       .getByRole('article')
       .first();
 
@@ -242,19 +255,27 @@ test.describe('rides on the transport list', () => {
       location: 'Gare de Lyon',
     });
 
+    // The Cars page draws the car alone: a leg in no car has nothing to do
+    // there.
+    await openRideList(page, tripId);
+    await expect(
+      page.getByRole('list', { name: LABELS.rideList }).getByRole('article'),
+    ).toHaveCount(1);
+
     await openTransportList(page, tripId);
 
     const list = page.getByRole('list', { name: LABELS.transportList }),
       cards = list.getByRole('article');
 
-    // The car, plus the lone traveller. Not four cards, and not one.
-    await expect(cards).toHaveCount(2);
+    // The Transport page draws every guest's own leg: the three in the car,
+    // each linking to it, and the lone traveller, who links nowhere.
+    await expect(cards).toHaveCount(4);
+    await expect(list.getByRole('link', { name: LABELS.seeRide })).toHaveCount(3);
 
     const soloCard = cards.filter({ hasText: 'Solo Sam' });
     await expect(soloCard).toHaveCount(1);
     await expect(soloCard.getByText('Gare de Lyon')).toBeVisible();
-    // It is a transport card, not a journey: nothing here talks about a car.
-    await expect(soloCard.getByText(LABELS.noCar)).toHaveCount(0);
+    await expect(soloCard.getByRole('link', { name: LABELS.seeRide })).toHaveCount(0);
     await expect(soloCard.getByText('Alice Aubert')).toHaveCount(0);
   });
 });

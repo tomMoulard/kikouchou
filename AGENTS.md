@@ -723,7 +723,8 @@ The client half (`lib/notifications/push.ts`) asks for permission from a click
 and from nowhere else, and the reminder card renders only where a push can
 arrive; an iPhone's Safari tab gets the install nudge instead (`Layout`).
 The ride notices (`leave`) reach the OS through `notifyRide`, which
-`TransportListPage` hands to `DriverAlert`'s `onAnnounce`; the banner awaits
+the rides board on the Cars page (`RideBoard`, in `TransportListPage.tsx`)
+hands to `DriverAlert`'s `onAnnounce`; the banner awaits
 that seam before it watermarks the ride, because `notifyRide` reads the same
 `rideNotices` row to decide whether it has already spoken.
 

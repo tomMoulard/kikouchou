@@ -17,6 +17,7 @@ import {
   Home,
   type LucideIcon,
   PartyPopper,
+  Plane,
   Settings2,
   Users,
   UtensilsCrossed,
@@ -74,6 +75,12 @@ export interface NavItem {
    * below `/trips` without being the list.
    */
   readonly currentOn?: readonly string[];
+  /**
+   * Trip pages below this entry's path that another entry owns. The entry is
+   * not current on them, so the Transport tab does not light up on the Cars
+   * page that sits below it.
+   */
+  readonly notCurrentOn?: readonly string[];
 }
 
 /**
@@ -120,14 +127,20 @@ export const TRIP_NAV_ITEMS: readonly TripNavItem[] = [
     activeIcon: WalletSolid,
     requiresTrip: true,
   },
-  // The trip's cars are deliberately absent: they hang off the transport list
-  // (`/transports/vehicles`), because a car is only ever entered in order to be
-  // picked on a ride and nobody navigates to one for its own sake.
   { labelKey: 'nav.activities', pathSuffix: 'activities', icon: PartyPopper, requiresTrip: true },
   // Behind the `meal-planner` flag: `hiddenNavPages` takes it out of every
   // list while the flag is off or undecided.
   { labelKey: 'nav.meals', pathSuffix: 'meals', icon: UtensilsCrossed, requiresTrip: true },
-  { labelKey: 'nav.transports', pathSuffix: 'transports', icon: Car, requiresTrip: true },
+  // Transport is the guests' own arrivals and departures. The cars and the
+  // rides they drive (carpools, pick-ups) have a page of their own.
+  {
+    labelKey: 'nav.transports',
+    pathSuffix: 'transports',
+    icon: Plane,
+    requiresTrip: true,
+    notCurrentOn: ['transports/vehicles'],
+  },
+  { labelKey: 'nav.cars', pathSuffix: 'transports/vehicles', icon: Car, requiresTrip: true },
   { labelKey: 'nav.tripAnalytics', pathSuffix: 'analytics', icon: BarChart2, requiresTrip: true },
   // The trip's own settings — its name, its dates, who you are on it, and
   // deleting it. `nav.settings` is the app's: the language, the theme, the

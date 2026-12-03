@@ -47,6 +47,7 @@ describe('NavBarSettings', () => {
     expect(within(more).getAllByRole('listitem').map((row) => row.textContent)).toEqual([
       'Activities',
       'Transport',
+      'Cars',
       'Analytics',
       'Trip settings',
     ]);

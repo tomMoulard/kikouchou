@@ -1,24 +1,23 @@
 /**
- * @fileoverview Transport List Page - Displays arrivals and departures for a trip.
- * Shows transports in a single chronological list grouped by date.
+ * @fileoverview The trip's travel boards: the Transport page and the rides
+ * half of the Cars page.
  *
- * Route: /trips/:tripId/transports
+ * Routes: /trips/:tripId/transports (`TransportListPage`), and
+ * /trips/:tripId/transports/vehicles, where the Cars page draws `RideBoard`.
  *
- * The list has two kinds of row, and only two:
+ * Each board has one kind of row:
  *
- * - **A car journey** (`RideCard`), with the legs riding in it nested inside
- *   it. Three guests landing at the same terminal within the hour used to be
- *   three unrelated cards that never mentioned one another, so the driver had
- *   to reconstruct the car in their head.
- * - **A leg travelling on its own** (`TransportCard`) — a transport with no
- *   ride and nobody driving it. The guests on one train who are in the same
- *   situation share the card: one train, one card, every guest's badge on it.
+ * - **The Transport page** draws the guests' own arrivals and departures
+ *   (`TransportCard`). The guests on one train share a card. A leg that rides
+ *   in a car links to the Cars page, where the car is drawn.
+ * - **The rides board** draws one card per car journey (`RideCard`), with the
+ *   legs riding in it nested inside, and the news and requests about the cars
+ *   above them.
  *
- * Which is which is decided by `resolveRides`, never here: the card, the
- * calendar, the map and the "time to leave" notification all read that one
- * function so they cannot disagree about the same car. A legacy `driverId`-only
- * transport therefore arrives as a one-passenger journey — nothing migrates
- * those rows, and the read is where the two storage shapes converge.
+ * Which leg is in which car is decided by `resolveRides`, never here: the
+ * card, the calendar, the map and the "time to leave" notification all read
+ * that one function so they cannot disagree about the same car. A legacy
+ * `driverId`-only transport therefore arrives as a one-passenger journey.
  *
  * Features:
  * - Single chronological list (no tabs)
@@ -44,17 +43,8 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import {
-  DndContext,
-  MouseSensor,
-  TouchSensor,
-  useDraggable,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from '@dnd-kit/core';
 import { useOfflineAwareNotify } from '@/hooks';
 import { useTripAccess } from '@/hooks/useTripAccess';
 import { type Locale, format, parseISO } from 'date-fns';
@@ -67,7 +57,6 @@ import {
   ChevronRight,
   Clock,
   Edit,
-  GripVertical,
   History,
   Map as MapIcon,
   MapPin,
@@ -119,10 +108,6 @@ import {
   createHeadcountResolver,
   type HeadcountResolver,
 } from '@/features/rooms/utils/capacity-utils';
-import {
-  DroppableRide,
-  type DroppableRideData,
-} from '@/features/transports/components/DroppableRide';
 import { RideCard } from '@/features/transports/components/RideCard';
 import { RideDialog } from '@/features/transports/components/RideDialog';
 import { ProposedRuns } from '@/features/transports/components/ProposedRuns';
@@ -169,8 +154,7 @@ interface TransportCardProps {
   /** The person associated with this transport */
   readonly person: Person | undefined;
   /**
-   * The other guests on the same train who share this card. Their legs move
-   * with the card when it is dragged into a car.
+   * The other guests on the same train who share this card.
    */
   readonly companions?: readonly {
     readonly transportId: TransportId;
@@ -201,13 +185,10 @@ interface TransportCardProps {
    */
   readonly drivenRideIds: ReadonlySet<string>;
   /**
-   * Whether this leg can be dragged onto a ride.
-   *
-   * False when the trip has no ride to drag it to, so the handle is absent
-   * rather than present and futile — and false outside a `DndContext`, where
-   * `useDraggable` throws and this card is rendered on its own by tests.
+   * Where the car carrying this leg is drawn: the Cars page. Absent when the
+   * leg is in no car, so the card offers no link to nothing.
    */
-  readonly isDraggable?: boolean;
+  readonly rideHref?: string;
 }
 
 /**
@@ -234,7 +215,18 @@ type TransportListEntry =
       readonly transport: Transport;
       /** Every guest's leg on the card, `transport` first. */
       readonly transports: readonly Transport[];
+      /** The car these legs ride in, when they are in one. */
+      readonly journey?: ResolvedRide;
     };
+
+/**
+ * Which half of the trip's travel a board shows.
+ *
+ * - `journeys`: the guests' own arrivals and departures, one card per train.
+ *   The Transport page.
+ * - `rides`: the cars that carry them, carpools and pick-ups. The Cars page.
+ */
+type TransportBoardMode = 'journeys' | 'rides';
 
 /**
  * A group of list entries for a single date.
@@ -295,13 +287,12 @@ interface TransportListProps {
    * in the car, so the offer is not rendered at all.
    */
   readonly onClaimRide?: (rideId: RideId) => void;
-  /**
-   * Whether a lone leg can be dragged onto a ride.
-   *
-   * False when the trip has no ride at all: a handle that can only ever be
-   * dropped on nothing is an invitation to a dead end.
-   */
-  readonly canDropOnRide: boolean;
+  /** The Cars page, where a leg's car is drawn. */
+  readonly ridesHref: string;
+  /** The empty state's icon. */
+  readonly emptyIcon: typeof Plane;
+  /** The empty state's button label. */
+  readonly addLabel: string;
 }
 
 // ============================================================================
@@ -393,54 +384,56 @@ function groupEntriesByDate(
 }
 
 /**
- * Splits a trip's transports into the rows the list draws.
+ * Splits a trip's transports into the rows one board draws.
  *
- * The partition is `resolveRides`' own: every leg it places in a journey is
- * covered by that journey's card, and what is left is a leg travelling alone —
- * no ride, nobody driving. Re-deriving that split here (say, by testing
- * `transport.rideId`) is exactly how a leg ends up rendered twice, or not at
- * all: a `rideId` naming a ride this device does not yet hold is not membership,
- * and `resolveRides` is the only place that knows it.
+ * The rides board draws one card per journey. The journeys board draws every
+ * leg, whether or not it is in a car, and the legs of one train share a card.
+ * Which car a leg rides in is `resolveRides`' answer, never re-derived here: a
+ * `rideId` naming a ride this device does not yet hold is not membership.
  *
  * @param journeys - The resolved journeys, already ordered by meeting time
  * @param transports - Every transport of the trip
+ * @param mode - Which board the rows are for
  * @returns One entry per card, in no particular order (the grouping sorts them)
  */
 function buildListEntries(
   journeys: readonly ResolvedRide[],
   transports: readonly Transport[],
+  mode: TransportBoardMode,
 ): TransportListEntry[] {
-  const covered = new Set<TransportId>(),
-    entries: TransportListEntry[] = [];
-
-  for (const journey of journeys) {
-    for (const leg of journey.legs) {
-      covered.add(leg.transport.id);
-    }
-    entries.push({
+  if (mode === 'rides') {
+    return journeys.map((journey) => ({
       kind: 'ride',
       key: journey.id,
-      // A journey is filed under its meeting time — except when that time
+      // A journey is filed under its meeting time, except when that time
       // cannot be placed at all, in which case the earliest leg's own datetime
       // stands in. Without the fallback a single unreadable `meetDatetime`
-      // would drop the card out of every date group and take three perfectly
-      // valid arrivals off the page with it.
+      // would drop the card out of every date group.
       datetime:
         journey.meetAtMs === null
           ? (journey.legs[0]?.transport.datetime ?? journey.meetDatetime)
           : journey.meetDatetime,
       journey,
-    });
+    }));
   }
 
-  // The lone legs of one train share a card, unless one guest asked for a
-  // pickup and another did not: the card's badge speaks for every guest on it.
+  const journeyByLeg = new Map<TransportId, ResolvedRide>();
+  for (const journey of journeys) {
+    for (const leg of journey.legs) {
+      journeyByLeg.set(leg.transport.id, journey);
+    }
+  }
+
+  // The legs of one train share a card, unless one guest asked for a pickup
+  // and another did not, or they ride in different cars: the card's badges
+  // speak for every guest on it.
   const cards = new Map<string, Transport[]>();
   for (const transport of transports) {
-    if (covered.has(transport.id)) {
-      continue;
-    }
-    const cardKey = `${getSharedLegKey(transport)}|${String(transport.needsPickup)}`;
+    const cardKey = [
+      getSharedLegKey(transport),
+      String(transport.needsPickup),
+      journeyByLeg.get(transport.id)?.id ?? '',
+    ].join('|');
     const card = cards.get(cardKey);
     if (card) {
       card.push(transport);
@@ -448,45 +441,25 @@ function buildListEntries(
       cards.set(cardKey, [transport]);
     }
   }
+
+  const entries: TransportListEntry[] = [];
   for (const legs of cards.values()) {
     const [transport] = legs;
     if (transport) {
+      const journey = journeyByLeg.get(transport.id);
       entries.push({
         kind: 'leg',
         key: transport.id,
         datetime: transport.datetime,
         transport,
         transports: legs,
+        ...(journey === undefined ? {} : { journey }),
       });
     }
   }
 
   return entries;
 }
-
-// ============================================================================
-// Drag and Drop
-// ============================================================================
-
-/** What a dragged card carries to the drop handler. */
-interface DraggableLegData {
-  /** The card's first leg. */
-  readonly transportId: TransportId;
-  /**
-   * Every guest's leg on the card: the guests off one train ride together.
-   * Absent, the card is the one leg.
-   */
-  readonly transportIds?: readonly TransportId[];
-}
-
-/**
- * The prefix every dragged leg's id carries.
- *
- * Matched on rather than parsed: the id only has to be unique and recognisable
- * within the one `DndContext` this page owns, and the `transportId` travels in
- * `data` where it keeps its type.
- */
-const LEG_DRAGGABLE_PREFIX = 'leg-drag-';
 
 /** The default for a card with one guest, stable across renders. */
 const NO_COMPANIONS: NonNullable<TransportCardProps['companions']> = [];
@@ -509,8 +482,8 @@ const TransportCard = memo(function TransportCard({
   isActionsDisabled = false,
   isPast = false,
   drivenRideIds,
-  isDraggable = false,
   readOnly = false,
+  rideHref,
 }: TransportCardProps): ReactElement {
   const { t } = useTranslation(),
 
@@ -563,23 +536,6 @@ const TransportCard = memo(function TransportCard({
   // on her own card as the person collecting Alice.
    isSelfDriven = driver !== undefined && driver.id === transport.personId,
 
-  // Drag-and-drop onto a ride card. Called unconditionally — this card is only
-  // ever rendered by the page, which wraps the whole list in a `DndContext` —
-  // while `isDraggable` decides whether the handle that activates it exists.
-   {
-    attributes: dragAttributes,
-    listeners: dragListeners,
-    setNodeRef: setDragNodeRef,
-    setActivatorNodeRef,
-    isDragging,
-  } = useDraggable({
-    id: `${LEG_DRAGGABLE_PREFIX}${transport.id}`,
-    data: {
-      transportId: transport.id,
-      transportIds: [transport.id, ...companions.map((companion) => companion.transportId)],
-    } satisfies DraggableLegData,
-  }),
-
   // Build aria-label for accessibility
    ariaLabel = useMemo(() => {
     const parts = [
@@ -614,7 +570,6 @@ const TransportCard = memo(function TransportCard({
 
   return (
     <Card
-      ref={setDragNodeRef}
       role="article"
       tabIndex={0}
       aria-label={ariaLabel}
@@ -629,7 +584,6 @@ const TransportCard = memo(function TransportCard({
         'border-dashed',
         // Past transport styling - dimmed appearance
         isPast && 'opacity-60',
-        isDragging && 'opacity-40',
       )}
     >
       <CardHeader className="pb-2">
@@ -707,30 +661,6 @@ const TransportCard = memo(function TransportCard({
               <Unlink className="size-4" aria-hidden="true" />
               <span className="sr-only">{t('transports.noRideYet')}</span>
             </span>
-          )}
-
-          {/*
-            The drag handle, not the whole card. A card carries a menu, a
-            person badge and selectable text, and making all of it draggable
-            takes those away; a handle is also the only visible clue that this
-            can be dragged at all.
-
-            Dragging is never the only way in: the same move is the Ride select
-            in this leg's own dialog, which is where a keyboard reaches it.
-          */}
-          {isDraggable && (
-            <Button
-              ref={setActivatorNodeRef}
-              variant="ghost"
-              size="icon"
-              className="md:size-8 shrink-0 cursor-grab touch-none active:cursor-grabbing"
-              disabled={isActionsDisabled}
-              aria-label={t('transports.dragToRide')}
-              {...dragAttributes}
-              {...dragListeners}
-            >
-              <GripVertical className="size-5 md:size-4" aria-hidden="true" />
-            </Button>
           )}
 
           {/* Actions dropdown */}
@@ -819,6 +749,20 @@ const TransportCard = memo(function TransportCard({
             {transport.notes}
           </p>
         )}
+
+        {/* The car this leg rides in lives on the Cars page. */}
+        {rideHref !== undefined && (
+          <Link
+            to={rideHref}
+            className={cn(
+              'inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline',
+              'rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            )}
+          >
+            <CarFront className="size-4 shrink-0" aria-hidden="true" />
+            {t('transports.seeRide')}
+          </Link>
+        )}
       </CardContent>
     </Card>
   );
@@ -846,7 +790,7 @@ interface DateGroupSectionProps {
   readonly isActionsDisabled?: boolean;
   /** Whether the entries in this group are past */
   readonly isPast?: boolean;
-  /** A read-only trip: cards and cars without menus, claims or drag handles. */
+  /** A read-only trip: cards and cars without menus or claims. */
   readonly readOnly?: boolean;
   /** The rides somebody is driving, from `collectDrivenRideIds`. */
   readonly drivenRideIds: ReadonlySet<string>;
@@ -865,13 +809,8 @@ interface DateGroupSectionProps {
    * in the car, so the offer is not rendered at all.
    */
   readonly onClaimRide?: (rideId: RideId) => void;
-  /**
-   * Whether a lone leg can be dragged onto a ride.
-   *
-   * False when the trip has no ride at all: a handle that can only ever be
-   * dropped on nothing is an invitation to a dead end.
-   */
-  readonly canDropOnRide: boolean;
+  /** The Cars page, where a leg's car is drawn. */
+  readonly ridesHref: string;
 }
 
 /**
@@ -892,7 +831,7 @@ const DateGroupSection = memo(function DateGroupSection({
   onEditRide,
   onDeleteRide,
   onClaimRide,
-  canDropOnRide,
+  ridesHref,
 }: DateGroupSectionProps): ReactElement {
   return (
     <section key={group.dateKey} aria-labelledby={`date-header-${group.dateKey}`}>
@@ -938,34 +877,22 @@ const DateGroupSection = memo(function DateGroupSection({
 
           return (
             <div key={entry.key} role="listitem">
-              {/*
-                Only a real `Ride` accepts a drop. A legacy `driverId`-only
-                journey is drawn like one so the list has a single shape, but it
-                has no row to point a leg's `rideId` at.
-              */}
-              {entry.journey.ride === undefined ? (
-                card
-              ) : (
-                <DroppableRide rideId={entry.journey.ride.id}>{card}</DroppableRide>
-              )}
+              {card}
             </div>
           );
         }
 
-        // A leg reaching this branch has nobody driving it — `resolveRides`
-        // took every driven one into a journey above — so this card's driver
-        // and its `isLegCovered` badge both answer "nobody" today. Both are
-        // still asked rather than assumed, so the card degrades honestly if
-        // that partition ever widens.
-        const { transport } = entry,
+        // The driver is the car's when the leg rides in one, and otherwise the
+        // legacy `driverId` the leg may still carry.
+        const { transport, journey } = entry,
          person = personsMap.get(transport.personId),
          companions = entry.transports.slice(1).map((leg) => ({
            transportId: leg.id,
            person: personsMap.get(leg.personId),
          })),
-         driver = transport.driverId
-          ? personsMap.get(transport.driverId)
-          : undefined;
+         driver =
+          journey?.driver ??
+          (transport.driverId ? personsMap.get(transport.driverId) : undefined);
 
         return (
           <div key={entry.key} role="listitem">
@@ -980,8 +907,8 @@ const DateGroupSection = memo(function DateGroupSection({
               isActionsDisabled={isActionsDisabled}
               isPast={isPast}
               drivenRideIds={drivenRideIds}
-              isDraggable={canDropOnRide && !readOnly}
               readOnly={readOnly}
+              {...(journey === undefined ? {} : { rideHref: ridesHref })}
             />
           </div>
         );
@@ -1019,7 +946,9 @@ const TransportList = memo(function TransportList({
   onEditRide,
   onDeleteRide,
   onClaimRide,
-  canDropOnRide,
+  ridesHref,
+  emptyIcon,
+  addLabel,
 }: TransportListProps): ReactElement {
   const { t } = useTranslation();
   
@@ -1036,12 +965,12 @@ const TransportList = memo(function TransportList({
     return (
       <div className="flex items-center justify-center min-h-[200px]">
         <EmptyState
-          icon={Plane}
+          icon={emptyIcon}
           title={emptyTitle}
           description={emptyDescription}
           {...(onAddTransport === undefined
             ? {}
-            : { action: { label: t('transports.addArrival', 'Add an arrival'), onClick: onAddTransport } })}
+            : { action: { label: addLabel, onClick: onAddTransport } })}
         />
       </div>
     );
@@ -1072,7 +1001,7 @@ const TransportList = memo(function TransportList({
           onEditRide={onEditRide}
           onDeleteRide={onDeleteRide}
           onClaimRide={onClaimRide}
-          canDropOnRide={canDropOnRide}
+          ridesHref={ridesHref}
         />
       ))}
 
@@ -1124,7 +1053,7 @@ const TransportList = memo(function TransportList({
                   onEditRide={onEditRide}
                   onDeleteRide={onDeleteRide}
                   onClaimRide={onClaimRide}
-                  canDropOnRide={canDropOnRide}
+                          ridesHref={ridesHref}
                 />
               ))}
             </div>
@@ -1139,17 +1068,21 @@ const TransportList = memo(function TransportList({
 // TransportListPage Component
 // ============================================================================
 
+interface TransportBoardProps {
+  /** Which half of the travel this board shows. */
+  readonly mode: TransportBoardMode;
+}
+
 /**
- * Main transport list page component.
- * Displays arrivals and departures in a single chronological list grouped by date.
+ * The trip's travel, as one chronological list grouped by date.
  *
- * @example
- * ```tsx
- * // In router configuration
- * { path: '/trips/:tripId/transports', element: <TransportListPage /> }
- * ```
+ * In `journeys` mode it is the Transport page: the guests' arrivals and
+ * departures, each linking to the car it rides in. In `rides` mode it is the
+ * rides half of the Cars page: the cars, the news about them, and the
+ * requests for drivers. One component, so the two halves read the same
+ * journey model and the same scope filter.
  */
-const TransportListPage = memo(function TransportListPage(): ReactElement {
+const TransportBoard = memo(function TransportBoard({ mode }: TransportBoardProps): ReactElement {
   const { t, i18n } = useTranslation(),
    navigate = useNavigate(),
    { tripId: tripIdFromUrl } = useParams<'tripId'>(),
@@ -1179,7 +1112,6 @@ const TransportListPage = memo(function TransportListPage(): ReactElement {
      rides,
      vehicles,
      deleteRide,
-     setTransportRide,
      updateRide,
      isLoading: isRidesLoading,
    } = useRideContext(),
@@ -1303,7 +1235,7 @@ const TransportListPage = memo(function TransportListPage(): ReactElement {
   // it — hiding one passenger's leg must not hide the car the other two are
   // still sitting in, and a ride I drive but have no leg on is still mine.
    listEntries = useMemo(() => {
-    const entries = buildListEntries(journeys, allTransports);
+    const entries = buildListEntries(journeys, allTransports, mode);
 
     if (scope === 'all' || myPersonId === undefined) {
       return entries;
@@ -1315,7 +1247,7 @@ const TransportListPage = memo(function TransportListPage(): ReactElement {
           entry.journey.legs.some((leg) => visibleTransportIds.has(leg.transport.id))
         : entry.transports.some((leg) => visibleTransportIds.has(leg.id)),
     );
-  }, [journeys, allTransports, scope, visibleTransportIds, myPersonId]),
+  }, [journeys, allTransports, mode, scope, visibleTransportIds, myPersonId]),
 
   // Separate upcoming and past entries against the context's single reference
   // instant, so this split and the pickup alerts agree — and so the list ages
@@ -1371,15 +1303,7 @@ const TransportListPage = memo(function TransportListPage(): ReactElement {
   // How many people a guest row stands for. One resolver for the page, so the
   // ride cards and the capacity chips on them cannot disagree about whether
   // "Alice+Auré" is one person or two.
-   headcountOf = useMemo(() => createHeadcountResolver(persons), [persons]),
-
-  // A short drag before the pointer takes over, and a hold before touch does,
-  // so a tap on the handle is still a tap and a scroll is still a scroll. Same
-  // thresholds the rooms timeline settled on.
-   dragSensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 5 } }),
-  );
+   headcountOf = useMemo(() => createHeadcountResolver(persons), [persons]);
 
   // Drop `?new=1` once it has done its job, so closing the dialog and reloading
   // — or coming back through history — does not pop it open again.
@@ -1485,6 +1409,8 @@ const TransportListPage = memo(function TransportListPage(): ReactElement {
         title: announcement.title,
         body: announcement.body,
         leaveAtMs: announcement.leaveAtMs,
+        // The car is drawn on the Cars page, so a tap lands there.
+        path: `trips/${tripId}/transports/vehicles`,
       });
     },
     [currentTrip?.id],
@@ -1498,47 +1424,6 @@ const TransportListPage = memo(function TransportListPage(): ReactElement {
       setTransportToDelete(null);
     }
   }, []),
-
-  /**
-   * Puts a dragged leg into the car it was dropped on.
-   *
-   * `setTransportRide` is the one writer for membership: it sets the leg's
-   * scalar `rideId` and clears the legacy `driverId`, so a leg never names two
-   * people collecting it. Nothing is written to the ride — it holds no
-   * passenger list, deliberately, so two guests joining the same car offline
-   * both survive the merge.
-   */
-   handleDragEnd = useCallback(
-    (event: DragEndEvent) => {
-      const legData = event.active.data.current as DraggableLegData | undefined,
-        rideData = event.over?.data.current as DroppableRideData | undefined;
-
-      // Dropped on nothing, or on something that is not a ride.
-      if (legData?.transportId === undefined || rideData?.rideId === undefined) {
-        return;
-      }
-      const { rideId } = rideData;
-
-      // Every guest on the card gets in: they come off the same train.
-      void (legData.transportIds ?? [legData.transportId])
-        .reduce<Promise<void>>(
-          (previous, transportId) =>
-            previous.then(() => setTransportRide(transportId, rideId)),
-          Promise.resolve(),
-        )
-        .then(() => {
-          notifySuccess(t('transports.addedToRide'));
-        })
-        .catch((error: unknown) => {
-          reportFailure(
-            'TransportListPage.putTheLegInTheRide',
-            error,
-            t('errors.saveFailed'),
-          );
-        });
-    },
-    [setTransportRide, notifySuccess, t],
-  ),
 
   /**
    * Handles add transport button click - opens the create transport dialog.
@@ -1665,17 +1550,6 @@ const TransportListPage = memo(function TransportListPage(): ReactElement {
   }, [navigate, tripIdFromUrl]),
 
   /**
-   * Handles navigation to the trip's cars.
-   *
-   * This button is the only way in. The cars are not in the main navigation:
-   * a car exists to be picked on a ride, and nobody sets out to manage one for
-   * its own sake, so it lives under the transport list that uses it.
-   */
-   handleOpenCars = useCallback(() => {
-    navigate(`/trips/${tripIdFromUrl}/transports/vehicles`);
-  }, [navigate, tripIdFromUrl]),
-
-  /**
    * Handles dialog close - resets editing state.
    */
    handleDialogOpenChange = useCallback((open: boolean) => {
@@ -1683,54 +1557,79 @@ const TransportListPage = memo(function TransportListPage(): ReactElement {
     if (!open) {
       setEditingTransportId(undefined);
     }
-  }, []),
+  }, []);
 
   // ============================================================================
   // Header Action (desktop buttons)
   // ============================================================================
 
-   headerAction = useMemo(
-    () => (
-      /*
-        Four controls, and only one of them is hidden on a phone.
-
-        "New transport" stays desktop-only because the FAB below already is
-        that button on a small screen, and two of the same control is worse
-        than none. The other three have no mobile equivalent at all, so they
-        drop their labels rather than themselves — "Cars" in particular is the
-        single way into a page that is deliberately not in the navigation.
-      */
+  const isRides = mode === 'rides',
+   ridesHref = `/trips/${tripIdFromUrl}/transports/vehicles`,
+   headerAction = isRides ? (
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <Button variant="outline" onClick={handleOpenCars}>
-          <CarFront className="size-4 sm:mr-2" aria-hidden="true" />
-          <span className="sr-only sm:not-sr-only">{t('vehicles.title')}</span>
-        </Button>
         <Button variant="outline" onClick={handleOpenMap}>
           <MapIcon className="size-4 sm:mr-2" aria-hidden="true" />
           <span className="sr-only sm:not-sr-only">
             {t('transports.mapView', 'Map view')}
           </span>
         </Button>
-        <Button variant="outline" onClick={handleAddRide}>
-          <Plus className="size-4 mr-2" aria-hidden="true" />
-          {t('rides.new')}
-        </Button>
-        <Button className="hidden sm:inline-flex" onClick={handleAddTransport}>
-          <Plus className="size-4 mr-2" aria-hidden="true" />
-          {t('transports.addArrival', 'Add an arrival')}
-        </Button>
+        {/* Absent while the empty state below carries the same button. */}
+        {canEdit && (listEntries.length > 0 || isScopedToNothing) && (
+          <Button variant="outline" onClick={handleAddRide}>
+            <Plus className="size-4 mr-2" aria-hidden="true" />
+            {t('rides.new')}
+          </Button>
+        )}
       </div>
-    ),
-    [handleAddRide, handleAddTransport, handleOpenCars, handleOpenMap, t],
-  );
+    ) : (
+      /*
+        "Add an arrival" stays desktop-only because the FAB below already is
+        that button on a small screen. The map has no mobile equivalent, so it
+        drops its label rather than itself.
+      */
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <Button variant="outline" onClick={handleOpenMap}>
+          <MapIcon className="size-4 sm:mr-2" aria-hidden="true" />
+          <span className="sr-only sm:not-sr-only">
+            {t('transports.mapView', 'Map view')}
+          </span>
+        </Button>
+        {canEdit && (
+          <Button className="hidden sm:inline-flex" onClick={handleAddTransport}>
+            <Plus className="size-4 mr-2" aria-hidden="true" />
+            {t('transports.addArrival', 'Add an arrival')}
+          </Button>
+        )}
+      </div>
+    );
 
   // ============================================================================
-  // Render: Loading State
+  // Render: Loading, missing trip, error
   // ============================================================================
+
+  // The Cars page draws its own frame and its own loading, missing-trip and
+  // error states; the rides half only answers for the rides.
+  if (isRides) {
+    if (isLoading) {
+      return <LoadingState variant="inline" size="lg" />;
+    }
+    if (!tripIdFromUrl || !currentTrip || tripMismatch) {
+      return <></>;
+    }
+    if (transportsError) {
+      return (
+        <ErrorDisplay
+          error={transportsError}
+          onRetry={() => window.location.reload()}
+          onBack={handleBack}
+        />
+      );
+    }
+  }
 
   if (isLoading) {
     return (
-      <div className="container max-w-6xl py-6 md:py-8">
+      <div className="w-full pb-6 md:pb-8">
         <PageHeader title={t('transports.title')} />
         <div className="flex-1 flex items-center justify-center min-h-[200px]">
           <LoadingState variant="inline" size="lg" />
@@ -1739,14 +1638,10 @@ const TransportListPage = memo(function TransportListPage(): ReactElement {
     );
   }
 
-  // ============================================================================
-  // Render: Trip Mismatch or Not Found
-  // ============================================================================
-
   if (!tripIdFromUrl || !currentTrip || tripMismatch) {
     return (
-      <div className="container max-w-6xl py-6 md:py-8">
-        <PageHeader title={t('transports.title')} backLink="/trips" />
+      <div className="w-full pb-6 md:pb-8">
+        <PageHeader title={t('transports.title')} />
         <div className="flex-1 flex items-center justify-center min-h-[200px]">
           {isTripMissing ? (
             <TripNotOnDeviceState />
@@ -1769,13 +1664,9 @@ const TransportListPage = memo(function TransportListPage(): ReactElement {
     );
   }
 
-  // ============================================================================
-  // Render: Error State
-  // ============================================================================
-
   if (transportsError) {
     return (
-      <div className="container max-w-6xl py-6 md:py-8">
+      <div className="w-full pb-6 md:pb-8">
         <PageHeader title={t('transports.title')} />
         <ErrorDisplay
           error={transportsError}
@@ -1790,14 +1681,62 @@ const TransportListPage = memo(function TransportListPage(): ReactElement {
   // Render: Main Content - Single Chronological List
   // ============================================================================
 
-  return (
-    <div className="container max-w-6xl py-6 md:py-8">
-      <PageHeader
-        title={t('transports.title')}
-        action={canEdit ? headerAction : undefined}
+  // A leg joins a car through its own dialog, the pick-up requests and the
+  // proposed runs. Dragging a leg onto a car needed both on one page.
+  const list = (
+      <TransportList
+        readOnly={!canEdit}
+        upcomingDateGroups={upcomingDateGroups}
+        pastDateGroups={pastDateGroups}
+        pastCount={pastCount}
+        personsMap={personsMap}
+        onEdit={handleEdit}
+        onDelete={handleDeleteClick}
+        dateLocale={dateLocale}
+        listLabel={isRides ? t('rides.title') : t('transports.title')}
+        emptyIcon={isRides ? CarFront : Plane}
+        addLabel={isRides ? t('rides.new') : t('transports.addArrival', 'Add an arrival')}
+        emptyTitle={
+          isScopedToNothing
+            ? t('transports.scope.empty')
+            : isRides
+              ? t('rides.noRides')
+              : t('transports.empty')
+        }
+        emptyDescription={
+          isScopedToNothing
+            ? t('transports.scope.emptyDescription')
+            : isRides
+              ? t('rides.emptyDescription')
+              : t('transports.emptyDescription')
+        }
+        {...(canEdit && !isScopedToNothing
+          ? { onAddTransport: isRides ? handleAddRide : handleAddTransport }
+          : {})}
+        drivenRideIds={drivenRideIds}
+        resolveHeadcount={headcountOf}
+        myPersonId={myPersonId}
+        onEditRide={handleEditRide}
+        onDeleteRide={handleDeleteRideClick}
+        // Only where there is a name to put in the car: the offer is not
+        // rendered at all for a browser that is nobody in particular.
+        onClaimRide={myPersonId === undefined ? undefined : handleClaimRide}
+        ridesHref={ridesHref}
       />
+  );
 
-      {/* Whose travel this page is showing, and what that is hiding */}
+  return (
+    <div className={isRides ? 'w-full' : 'w-full pb-6 md:pb-8'}>
+      {isRides ? (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-xl font-semibold">{t('rides.title')}</h2>
+          {headerAction}
+        </div>
+      ) : (
+        <PageHeader title={t('transports.title')} action={headerAction} />
+      )}
+
+      {/* Whose travel this board is showing, and what that is hiding */}
       <TransportScopeFilter
         scope={scope}
         canFilter={canFilterScope}
@@ -1807,7 +1746,7 @@ const TransportListPage = memo(function TransportListPage(): ReactElement {
       />
 
       {/* Transport count summary */}
-      {allTransports.length > 0 && (
+      {!isRides && allTransports.length > 0 && (
         <div className="flex items-center gap-4 mb-6 text-sm text-muted-foreground">
           <div className="flex items-center gap-1.5">
             <ArrowDownToLine
@@ -1839,98 +1778,46 @@ const TransportListPage = memo(function TransportListPage(): ReactElement {
       )}
 
       {/*
-        Three bands of news, in the order a driver has to read them.
-
-        What *moved* comes first. "Leave now" is computed from a meeting time,
-        and a driver who reads the banner before the feed leaves for a pickup
-        that has since been pushed to 19:00. Then the driver's own departure
-        banner — a car this device is already driving is news. Then the panel
-        below, which asks for volunteers: a car still looking for anybody has
-        been looking all along, so it is a request rather than news.
-
-        Both render nothing when they have nothing to say, so on most visits
-        this costs two empty nodes.
+        The rides board leads with three bands of news, in the order a driver
+        has to read them. What *moved* comes first: "Leave now" is computed
+        from a meeting time, and a driver who reads the banner before the feed
+        leaves for a pickup that has since moved. Then the driver's own
+        departure banner. Then the requests for volunteers. Each renders
+        nothing when it has nothing to say.
 
         In the page flow rather than fixed: a fixed overlay eats every tap
         underneath it, and the nav bar, the FAB and the toasts already share
         the bottom edge.
       */}
-      <RideChangeFeed className="mb-6" />
-      <DriverAlert className="mb-6" onAnnounce={announceRideDeparture} />
-
-      {/*
-        Directly under the banner it answers. The banner is this device
-        talking, and this device can only talk while the app is open; the
-        button hands the same runs to the phone's own calendar, which rings
-        without us. It renders nothing unless this browser is a guest with
-        runs still ahead.
-      */}
-      <AddRunsToCalendarButton className="mb-6" />
-
-      {/*
-        The cars the app has worked out for itself, above the travel they were
-        worked out from. First on the page because it is the one section that
-        asks something of the reader: everything below it is a record of what
-        has already been decided.
-
-        It renders nothing once every leg has a driver, which is the ordinary
-        state of a trip that is organised.
-      */}
-      {canEdit && <ProposedRuns className="mb-6" />}
-
-      {/* Pickup alerts section - only when a driver is still needed, and only
-          where somebody can answer it: the panel's whole job is to volunteer. */}
-      {hasUnassignedUpcomingPickup && canEdit && (
-        <div
-          className={cn(
-            statusVariants({ tone: 'warning', emphasis: 'surface' }),
-            'mb-6 rounded-xl border-2 bg-warning-surface/40 p-4',
+      {isRides && (
+        <>
+          <RideChangeFeed className="mb-6" />
+          <DriverAlert className="mb-6" onAnnounce={announceRideDeparture} />
+          {/* The same runs, handed to the phone's own calendar, which rings
+              without the app open. */}
+          <AddRunsToCalendarButton className="mb-6" />
+          {/* The cars the app worked out for itself: the one section that
+              asks something of the reader. */}
+          {canEdit && <ProposedRuns className="mb-6" />}
+          {/* Only when a driver is still needed, and only where somebody can
+              answer it: the panel's whole job is to volunteer. */}
+          {hasUnassignedUpcomingPickup && canEdit && (
+            <div
+              className={cn(
+                statusVariants({ tone: 'warning', emphasis: 'surface' }),
+                'mb-6 rounded-xl border-2 bg-warning-surface/40 p-4',
+              )}
+            >
+              <UpcomingPickups />
+            </div>
           )}
-        >
-          <UpcomingPickups />
-        </div>
+        </>
       )}
 
-      {/*
-        Single chronological list grouped by date with collapsible past section.
+      {list}
 
-        Wrapped in a `DndContext` so a leg's handle can be dropped on a ride
-        card. The context is here rather than around the whole page because
-        nothing outside this list drags or accepts a drop, and a context that
-        spans more than it needs makes every pointer event its business.
-      */}
-      <DndContext sensors={canEdit ? dragSensors : []} onDragEnd={handleDragEnd}>
-      <TransportList
-        readOnly={!canEdit}
-        upcomingDateGroups={upcomingDateGroups}
-        pastDateGroups={pastDateGroups}
-        pastCount={pastCount}
-        personsMap={personsMap}
-        onEdit={handleEdit}
-        onDelete={handleDeleteClick}
-        dateLocale={dateLocale}
-        listLabel={t('transports.title')}
-        emptyTitle={isScopedToNothing ? t('transports.scope.empty') : t('transports.empty')}
-        emptyDescription={
-          isScopedToNothing
-            ? t('transports.scope.emptyDescription')
-            : t('transports.emptyDescription')
-        }
-        {...(canEdit && !isScopedToNothing ? { onAddTransport: handleAddTransport } : {})}
-        drivenRideIds={drivenRideIds}
-        resolveHeadcount={headcountOf}
-        myPersonId={myPersonId}
-        onEditRide={handleEditRide}
-        onDeleteRide={handleDeleteRideClick}
-        // Only where there is a name to put in the car: the offer is not
-        // rendered at all for a browser that is nobody in particular.
-        onClaimRide={myPersonId === undefined ? undefined : handleClaimRide}
-        canDropOnRide={rides.length > 0}
-      />
-      </DndContext>
-
-      {/* Floating Action Button for mobile */}
-      {canEdit && (
+      {/* Floating Action Button for mobile: the journeys board's own. */}
+      {canEdit && !isRides && (
         <Button
           onClick={handleAddTransport}
           size="lg"
@@ -1941,8 +1828,6 @@ const TransportListPage = memo(function TransportListPage(): ReactElement {
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
           )}
         >
-          {/* Labelled: the only labelled button on a phone was "New ride",
-              so the page about arrivals seemed to create a shuttle. */}
           <Plus className="size-6 mr-2" aria-hidden="true" />
           {t('transports.addArrival', 'Add an arrival')}
         </Button>
@@ -1996,9 +1881,29 @@ const TransportListPage = memo(function TransportListPage(): ReactElement {
   );
 });
 
+/**
+ * The Transport page: the guests' own arrivals and departures.
+ *
+ * @example
+ * ```tsx
+ * { path: '/trips/:tripId/transports', element: <TransportListPage /> }
+ * ```
+ */
+const TransportListPage = memo(function TransportListPage(): ReactElement {
+  return <TransportBoard mode="journeys" />;
+});
+
+/**
+ * The rides half of the Cars page: carpools and pick-ups, with the news about
+ * them. Drawn inside the Cars page, which owns the page frame.
+ */
+const RideBoard = memo(function RideBoard(): ReactElement {
+  return <TransportBoard mode="rides" />;
+});
+
 // ============================================================================
 // Exports
 // ============================================================================
 
-export { TransportListPage };
+export { RideBoard, TransportListPage };
 export default TransportListPage;

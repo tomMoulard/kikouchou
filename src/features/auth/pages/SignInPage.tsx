@@ -80,14 +80,13 @@ const SignInPage = memo(function SignInPage(): ReactElement {
   }, [destination, navigate]);
 
   return (
-    <div className="container mx-auto max-w-lg px-4 py-6">
+    <div className="container mx-auto max-w-lg px-4 pb-6">
       <PageHeader
         title={t('auth.signIn.pageTitle', 'Sign in')}
         description={t(
           'auth.signIn.pageDescription',
           'An account is needed only to share a trip and edit it with other people. Everything else works without one.',
         )}
-        backLink="/settings"
       />
 
       <Card className="mt-6">

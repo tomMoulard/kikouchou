@@ -868,13 +868,14 @@ describe('RoomListPage — the timeline', () => {
     expect(timeline().todayKey).toBe(`${year}-01-09`);
   });
 
-  it('gives the timeline the whole width once the trip outgrows it', () => {
+  it('keeps the timeline at the whole width when the trip grows', () => {
     const { container } = renderPage('/trips/trip-1/rooms?view=timeline');
-    expect(container.querySelector('.container.max-w-7xl')).not.toBeNull();
+    expect(container.querySelector('.w-full.pb-6')).not.toBeNull();
 
     change({ trip: { ...TRIP, endDate: tripDay(375) } });
 
-    expect(container.querySelector('.w-full.py-6')).not.toBeNull();
+    expect(container.querySelector('.w-full.pb-6')).not.toBeNull();
+    expect(container.querySelector('.container')).toBeNull();
   });
 
   it('shows the drag hint while a guest still needs a bed, to an editor only', () => {
@@ -1676,11 +1677,11 @@ describe('RoomListPage — a deferred write', () => {
 });
 
 describe('RoomListPage — a few more edges', () => {
-  it('opens on the timeline, in its width, when the address names no view', () => {
+  it('opens on the timeline, at the whole width, when the address names no view', () => {
     const { container } = renderPage('/trips/trip-1/rooms');
 
     expect(screen.getByTestId('timeline')).toBeInTheDocument();
-    expect(container.querySelector('.container.max-w-7xl')).not.toBeNull();
+    expect(container.querySelector('.w-full.pb-6')).not.toBeNull();
     expect(screen.getByRole('radio', { name: 'rooms.view.timeline' })).toHaveAttribute(
       'aria-checked',
       'true',

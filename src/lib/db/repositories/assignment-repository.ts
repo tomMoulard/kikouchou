@@ -9,6 +9,7 @@
 
 import { stayNightsOverlap } from '@/features/rooms/utils/capacity-utils';
 import { db } from '@/lib/db/database';
+import { widenGuestStayToCoverBooking } from '@/lib/db/repositories/person-repository';
 import { createRoomAssignmentId } from '@/lib/db/utils';
 import { announceGuestChange, authorPatch } from '@/lib/notifications/guest-change';
 import { recordRoomAssigned } from '@/lib/achievements/store';
@@ -76,6 +77,12 @@ export async function createAssignment(
 
     await db.roomAssignments.add(assignment);
     announceGuestChange(tripId, 'roomAssignments', assignment.id);
+    await widenGuestStayToCoverBooking(
+      tripId,
+      assignment.personId,
+      assignment.startDate,
+      assignment.endDate,
+    );
     void recordRoomAssigned(tripId, assignment.roomId, assignment);
     return assignment;
   } catch (error) {
@@ -189,7 +196,7 @@ export async function updateAssignment(
   data: Partial<RoomAssignmentFormData>,
 ): Promise<void> {
   // Wrap in transaction to prevent TOCTOU race condition (CR-2 fix)
-  await db.transaction('rw', db.roomAssignments, async () => {
+  const saved = await db.transaction('rw', db.roomAssignments, async () => {
     const assignment = await db.roomAssignments.get(id);
     if (!assignment) {
       throw new Error(`Assignment with id "${id}" not found`);
@@ -203,7 +210,9 @@ export async function updateAssignment(
     }
 
     await db.roomAssignments.update(id, data);
+    return { ...assignment, ...data };
   });
+  await widenGuestStayToCoverBooking(saved.tripId, saved.personId, saved.startDate, saved.endDate);
 }
 
 /**
@@ -372,7 +381,7 @@ export async function updateAssignmentWithOwnershipCheck(
   tripId: TripId,
   data: Partial<RoomAssignmentFormData>,
 ): Promise<void> {
-  await db.transaction('rw', db.roomAssignments, async () => {
+  const saved = await db.transaction('rw', db.roomAssignments, async () => {
     const assignment = await db.roomAssignments.get(id);
 
     if (!assignment) {
@@ -388,8 +397,11 @@ export async function updateAssignmentWithOwnershipCheck(
     validateDateRange(finalStartDate, finalEndDate);
 
     await db.roomAssignments.update(id, { ...data, ...authorPatch(tripId, 'update') });
+    return { ...assignment, ...data };
   });
   announceGuestChange(tripId, 'roomAssignments', id);
+  // A booking moved outside the guest's stay takes the stay with it.
+  await widenGuestStayToCoverBooking(tripId, saved.personId, saved.startDate, saved.endDate);
 }
 
 /**

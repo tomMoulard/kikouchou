@@ -746,7 +746,7 @@ const PersonListPage = memo(function PersonListPage(): ReactElement {
 
   if (isLoading) {
     return (
-      <div className="container max-w-6xl py-6 md:py-8">
+      <div className="w-full pb-6 md:pb-8">
         <PageHeader title={t('persons.title')} />
         <div className="flex-1 flex items-center justify-center min-h-[200px]">
           <LoadingState variant="inline" size="lg" />
@@ -761,8 +761,8 @@ const PersonListPage = memo(function PersonListPage(): ReactElement {
 
   if (!tripIdFromUrl || !currentTrip || tripMismatch) {
     return (
-      <div className="container max-w-6xl py-6 md:py-8">
-        <PageHeader title={t('persons.title')} backLink="/trips" />
+      <div className="w-full pb-6 md:pb-8">
+        <PageHeader title={t('persons.title')} />
         <div className="flex-1 flex items-center justify-center min-h-[200px]">
           {isTripMissing ? (
             <TripNotOnDeviceState />
@@ -791,7 +791,7 @@ const PersonListPage = memo(function PersonListPage(): ReactElement {
 
   if (personsError) {
     return (
-      <div className="container max-w-6xl py-6 md:py-8">
+      <div className="w-full pb-6 md:pb-8">
         <PageHeader title={t('persons.title')} />
         <ErrorDisplay
           error={personsError}
@@ -808,7 +808,7 @@ const PersonListPage = memo(function PersonListPage(): ReactElement {
 
   if (persons.length === 0) {
     return (
-      <div className="container max-w-6xl py-6 md:py-8">
+      <div className="w-full pb-6 md:pb-8">
         <PageHeader title={t('persons.title')} />
         <div className="flex-1 flex items-center justify-center min-h-[200px]">
           <EmptyState
@@ -857,7 +857,7 @@ const PersonListPage = memo(function PersonListPage(): ReactElement {
   // ============================================================================
 
   return (
-    <div className="container max-w-6xl py-6 md:py-8">
+    <div className="w-full pb-6 md:pb-8">
       <PageHeader
         title={t('persons.title')}
         action={canEdit ? headerAction : undefined}

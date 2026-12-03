@@ -2228,12 +2228,20 @@ describe('Layout current page', () => {
   });
 
   it('counts a page below an entry as that entry', () => {
-    renderLayoutAt(`/trips/${mockTrip.id}/transports/vehicles`);
+    renderLayoutAt(`/trips/${mockTrip.id}/transports/map`);
 
     expect(within(getSidebar() as HTMLElement).getByRole('link', { name: 'nav.transports' })).toHaveAttribute(
       'aria-current',
       'page',
     );
+  });
+
+  it('gives the Cars page to the Cars entry, not to Transport above it', () => {
+    renderLayoutAt(`/trips/${mockTrip.id}/transports/vehicles`);
+
+    const sidebar = within(getSidebar() as HTMLElement);
+    expect(sidebar.getByRole('link', { name: 'nav.cars' })).toHaveAttribute('aria-current', 'page');
+    expect(sidebar.getByRole('link', { name: 'nav.transports' })).not.toHaveAttribute('aria-current');
   });
 
   it('still counts the trip list and the new-trip form as the trip list', () => {

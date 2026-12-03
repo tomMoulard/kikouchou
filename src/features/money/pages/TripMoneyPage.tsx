@@ -335,7 +335,7 @@ const TripMoneyPage = memo(function TripMoneyPage(): ReactElement {
 
   if (isLoading) {
     return (
-      <div className="container max-w-3xl py-6 md:py-8">
+      <div className="w-full pb-6 md:pb-8">
         <PageHeader title={t('money.title')} />
         <div className="flex min-h-[200px] flex-1 items-center justify-center">
           <LoadingState variant="inline" size="lg" />
@@ -350,7 +350,7 @@ const TripMoneyPage = memo(function TripMoneyPage(): ReactElement {
 
   if (readError) {
     return (
-      <div className="container max-w-3xl py-6 md:py-8">
+      <div className="w-full pb-6 md:pb-8">
         <PageHeader title={t('money.title')} />
         <ErrorDisplay error={readError} onRetry={handleRetry} onBack={handleBack} />
       </div>
@@ -366,8 +366,8 @@ const TripMoneyPage = memo(function TripMoneyPage(): ReactElement {
   // button is the wrong answer to a mistyped URL.
   if (!tripIdFromUrl || trip === undefined || money === null) {
     return (
-      <div className="container max-w-3xl py-6 md:py-8">
-        <PageHeader title={t('money.title')} backLink="/trips" />
+      <div className="w-full pb-6 md:pb-8">
+        <PageHeader title={t('money.title')} />
         <div className="flex min-h-[200px] flex-1 items-center justify-center">
           {isTripMissing ? (
             <TripNotOnDeviceState />
@@ -390,7 +390,7 @@ const TripMoneyPage = memo(function TripMoneyPage(): ReactElement {
 
   if (tripError) {
     return (
-      <div className="container max-w-3xl py-6 md:py-8">
+      <div className="w-full pb-6 md:pb-8">
         <PageHeader title={t('money.title')} description={t('money.description')} />
         <ErrorDisplay error={tripError} onRetry={handleRetry} onBack={handleBack} />
       </div>
@@ -402,7 +402,7 @@ const TripMoneyPage = memo(function TripMoneyPage(): ReactElement {
   // ==========================================================================
 
   return (
-    <div className="container max-w-3xl space-y-6 py-6 md:py-8">
+    <div className="w-full space-y-6 pb-6 md:pb-8">
       <PageHeader
         title={t('money.title')}
         description={t('money.description')}

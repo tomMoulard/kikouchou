@@ -512,67 +512,25 @@ describe('RoomListPage', () => {
     expect(screen.getByTestId('room-occupancy-timeline')).toBeInTheDocument();
   });
 
-  // The page is normally capped so text does not run to the edges of a wide
-  // monitor. Once the trip is too long to show at once, that cap is spending
-  // width the day axis needs and the reader pays for it in scrolling.
-  describe('timeline page width', () => {
+  // Every view uses the whole width of the page, whatever the trip's length.
+  describe('page width', () => {
     const pageOf = (): HTMLElement =>
-      document.querySelector('div.py-6') as HTMLElement;
+      document.querySelector('div.pb-6') as HTMLElement;
 
-    it('keeps the reading-width cap for a trip that fits', () => {
-      // Jul 1–10 is ten columns: 440px of days plus a 140px label column.
+    it('gives the timeline of a short trip the whole page', () => {
       currentSearchParams = new URLSearchParams('view=timeline');
       render(<RoomListPage />, { withProviders: false });
 
-      expect(pageOf()).toHaveClass('container', 'max-w-7xl');
-    });
-
-    it('gives the timeline the whole page when the trip cannot fit', () => {
-      const longTrip: Trip = {
-        ...mockTrip,
-        startDate: '2026-07-01' as Trip['startDate'],
-        endDate: '2026-09-30' as Trip['endDate'],
-      };
-      vi.mocked(useTripContext).mockReturnValue({
-        currentTrip: longTrip,
-        isLoading: false,
-        error: null,
-        setCurrentTrip: mockSetCurrentTrip,
-        trips: [longTrip],
-        checkConnection: vi.fn(),
-      });
-
-      currentSearchParams = new URLSearchParams('view=timeline');
-      render(<RoomListPage />, { withProviders: false });
-
-      // `container` goes too: on a wide monitor it caps at 1536px, which is
-      // still not the whole page.
-      expect(pageOf()).not.toHaveClass('max-w-7xl');
-      expect(pageOf()).not.toHaveClass('container');
       expect(pageOf()).toHaveClass('w-full');
+      expect(pageOf()).not.toHaveClass('container');
     });
 
-    it('keeps the cap in card view however long the trip is', () => {
-      const longTrip: Trip = {
-        ...mockTrip,
-        endDate: '2026-09-30' as Trip['endDate'],
-      };
-      vi.mocked(useTripContext).mockReturnValue({
-        currentTrip: longTrip,
-        isLoading: false,
-        error: null,
-        setCurrentTrip: mockSetCurrentTrip,
-        trips: [longTrip],
-        checkConnection: vi.fn(),
-      });
-
+    it('gives the card view the whole page', () => {
       currentSearchParams = new URLSearchParams('view=card');
       render(<RoomListPage />, { withProviders: false });
 
-      // Cards are a card grid, capped so the rows stay readable and so the
-      // glance panel beside them has a column of its own; only the day axis
-      // takes the whole page.
-      expect(pageOf()).toHaveClass('container', 'max-w-6xl');
+      expect(pageOf()).toHaveClass('w-full');
+      expect(pageOf()).not.toHaveClass('container');
     });
   });
 

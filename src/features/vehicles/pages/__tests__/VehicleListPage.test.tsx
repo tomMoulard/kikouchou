@@ -80,6 +80,12 @@ vi.mock('@/contexts/RideContext', () => ({
   useRideContext: vi.fn(),
 }));
 
+// The rides half has its own tests (TransportListPage.*); here it is a marker,
+// so these tests are about the cars and where the rides sit.
+vi.mock('@/features/transports/pages/TransportListPage', () => ({
+  RideBoard: () => <section data-testid="ride-board" />,
+}));
+
 import { VehicleListPage } from '@/features/vehicles/pages/VehicleListPage';
 import { usePersonContext } from '@/contexts/PersonContext';
 import { useRideContext } from '@/contexts/RideContext';
@@ -149,6 +155,22 @@ describe('VehicleListPage', () => {
 
     expect(screen.getByText('vehicles.noVehicles')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'vehicles.new' })).toBeInTheDocument();
+  });
+
+  it('draws the rides below the cars', () => {
+    setMocks([espace]);
+    renderPage();
+
+    const board = screen.getByTestId('ride-board');
+    const car = screen.getByText('Espace de location');
+    expect(car.compareDocumentPosition(board) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('draws the rides on a trip with no car yet', () => {
+    setMocks([]);
+    renderPage();
+
+    expect(screen.getByTestId('ride-board')).toBeInTheDocument();
   });
 
   it('lists a car with its owner, its seats and its child seats', () => {

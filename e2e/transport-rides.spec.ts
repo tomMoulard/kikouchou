@@ -111,6 +111,18 @@ async function openTransports(page: Page, tripId: string): Promise<void> {
 }
 
 /**
+ * Opens the trip's Cars page, where the rides are drawn.
+ *
+ * @param page - Playwright page object
+ * @param tripId - The trip whose rides to open
+ */
+async function openRides(page: Page, tripId: string): Promise<void> {
+  await page.goto(`/trips/${tripId}/transports/vehicles`);
+  await page.waitForLoadState('load');
+  await waitForRoute(page);
+}
+
+/**
  * Seeds an empty trip, on a cleared profile.
  *
  * Every row a scenario needs must be written **before** anything makes the trip
@@ -207,12 +219,15 @@ test.describe('a car shared by several guests', () => {
       });
     }
 
-    await openTransports(page, tripId);
+    await openRides(page, tripId);
 
     // One car. The car's name is what says so: three legs rendered as three
     // separate journeys would print it three times, which is the failure this
     // count is here to catch rather than a stylistic preference.
-    await expect(page.getByText('Espace de location')).toHaveCount(1);
+    // Counted in the rides list: the car list above it names the car too.
+    await expect(
+      page.getByRole('list', { name: /^rides$|^trajets$/i }).getByText('Espace de location'),
+    ).toHaveCount(1);
     // …carrying all three, said as a number so a card listing one name and
     // "and 2 others" still has to get the total right.
     await expect(page.getByText(TEXT.threePassengers)).toBeVisible();
@@ -259,7 +274,7 @@ test.describe('a ride driven by one of its passengers', () => {
       });
     }
 
-    await openTransports(page, tripId);
+    await openRides(page, tripId);
 
     await expect(page.getByText(TEXT.selfDriven)).toBeVisible();
     // And no "Driver: Tom" anywhere. Tom is not driving *for* anyone; he is one
@@ -310,7 +325,7 @@ test.describe('a car with a capacity', () => {
       });
     }
 
-    await openTransports(page, tripId);
+    await openRides(page, tripId);
 
     await expect(page.getByText(TEXT.overCapacityFourInThree)).toBeVisible();
   });
@@ -352,7 +367,7 @@ test.describe('a child who needs a seat', () => {
       rideId,
     });
 
-    await openTransports(page, tripId);
+    await openRides(page, tripId);
 
     await expect(page.getByText(TEXT.missingBooster)).toBeVisible();
   });
@@ -461,7 +476,7 @@ test.describe('a passenger moving their pickup time', () => {
     const { tripId, shareId, driver } = await seedMovedLeg(page);
     await seedTripIdentity(page, { shareId, tripId, personId: driver });
 
-    await openTransports(page, tripId);
+    await openRides(page, tripId);
 
     await expect(page.getByText(TEXT.aliceMovedTwoHours)).toBeVisible();
   });

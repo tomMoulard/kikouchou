@@ -291,7 +291,7 @@ const ChatInput = memo(function ChatInput({
     // No side padding on a phone: the page's own gutter is already there, and
     // twice the gutter was what wrapped the placeholder onto two lines.
     <div className="shrink-0 border-t bg-background py-2 sm:p-3">
-      <div className="mx-auto flex max-w-3xl flex-col gap-2">
+      <div className="flex w-full flex-col gap-2">
         {queuedCount > 0 ? (
           <div
             className="flex items-center justify-between gap-2 rounded-lg border border-dashed bg-muted/40 px-3 py-1.5"
@@ -859,7 +859,7 @@ function AssistantPageComponent(): ReactElement {
   return (
     <div
       className={cn(
-        'container mx-auto flex min-h-0 max-w-3xl flex-col',
+        'flex min-h-0 w-full flex-col',
         // Fills what is on screen: the visible height (the keyboard taken off,
         // see useVisibleViewportHeight; 100dvh until it is measured), less the
         // sticky header (3.5rem under the top inset), main's pt-4, and the

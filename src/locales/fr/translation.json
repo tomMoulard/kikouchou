@@ -37,6 +37,7 @@
     "rooms": "Chambres",
     "persons": "Participants",
     "transports": "Transports",
+    "cars": "Voitures",
     "settings": "Paramètres",
     "tripSettings": "Réglages du voyage",
     "share": "Partager",
@@ -76,6 +77,9 @@
   },
   "analytics": {
     "tripTitle": "Analyses du voyage",
+    "groupMoney": "Argent",
+    "groupStay": "Participants et chambres",
+    "groupTravel": "Trajets",
     "allTripsTitle": "Analyses tous voyages",
     "tripDescription": "Combien de personnes, chambres, affectations, trajets et trajets en voiture compte ce voyage (données sur cet appareil).",
     "allTripsDescription": "Totaux et détail par voyage pour tous les voyages enregistrés sur cet appareil.",
@@ -147,6 +151,8 @@
     },
     "spendTimelineCaption": "Ce que le séjour avait coûté, {{step}} · {{total}} au total",
     "spendTimelinePointTitle": "{{when}} : {{amount}} · {{total}} à ce stade",
+    "spendTimelineHoverSpent": "Dépensé",
+    "spendTimelineHoverTotal": "Total à ce stade",
     "spendTimelineWhen": "Quand",
     "spendTimelineRunningTotal": "Total à ce stade",
     "spendTimelineAriaLabel_one": "Ce que le séjour avait coûté au fil du temps : 1 point, {{total}} au total",
@@ -173,7 +179,6 @@
     "title": "Mes voyages",
     "new": "Nouveau voyage",
     "settings": "Réglages du voyage",
-    "settingsDescription": "Le voyage lui-même : son nom, ses dates, et qui vous êtes dessus.",
     "deleteTitle": "Supprimer ce voyage",
     "deleteDescription": "Supprime le voyage avec ses chambres, ses invités et ses trajets.",
     "name": "Nom du voyage",
@@ -209,6 +214,7 @@
     "clearDates": "Effacer les dates",
     "archive": "Archiver",
     "unarchive": "Désarchiver",
+    "print": "Imprimer",
     "archived": {
       "title_one": "Archivés ({{count}})",
       "title_other": "Archivés ({{count}})",
@@ -584,6 +590,7 @@
     }
   },
   "transports": {
+    "seeRide": "Voir le trajet",
     "title": "Transports",
     "arrivals": "Arrivées",
     "departures": "Départs",
@@ -1762,7 +1769,7 @@
     "clearDataConfirmDescription": "Cela supprimera définitivement tous vos voyages, chambres, participants et informations de transport. Cette action est irréversible.",
     "dataCleared": "Toutes les données ont été supprimées",
     "clearDataFailed": "Échec de la suppression des données. Veuillez réessayer.",
-    "guestIdentity": "Qui vous êtes",
+    "guestIdentity": "Qui êtes-vous ?",
     "guestIdentityDescription": "Quel participant est ce navigateur, sur le voyage actuel",
     "guestIdentityCurrent": "Sur ce voyage, vous êtes",
     "guestIdentityNone": "Personne en particulier",
@@ -2008,6 +2015,7 @@
     "watch": "Surveiller les changements"
   },
   "rides": {
+    "emptyDescription": "Organisez un covoiturage ou une prise en charge, et les participants concernés le verront sur leur arrivée.",
     "title": "Trajets",
     "ride": "Trajet",
     "rides_one": "{{count}} trajet",

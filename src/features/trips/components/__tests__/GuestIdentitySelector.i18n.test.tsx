@@ -83,7 +83,7 @@ describe('GuestIdentitySelector in English', () => {
       withProviders: false,
     });
 
-    await user.click(screen.getByRole('combobox', { name: 'Who you are' }));
+    await user.click(screen.getByRole('combobox', { name: 'Who are you?' }));
     await user.click(await screen.findByRole('option', { name: 'Paul' }));
 
     await vi.waitFor(() => {

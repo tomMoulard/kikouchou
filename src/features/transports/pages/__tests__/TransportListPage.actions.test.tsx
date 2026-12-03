@@ -126,15 +126,28 @@ vi.mock('@/features/transports/components/RideChangeFeed', () => ({
   RideChangeFeed: () => <div data-testid="ride-change-feed" />,
 }));
 
+// The banner hands its due departures to the page's `onAnnounce`; the test
+// keeps that seam to call it by hand.
+let lastOnAnnounce: ((announcement: unknown) => Promise<void>) | undefined;
 vi.mock('@/features/transports/components/DriverAlert', () => ({
-  DriverAlert: () => <div data-testid="driver-alert" />,
+  DriverAlert: ({ onAnnounce }: { onAnnounce: (announcement: unknown) => Promise<void> }) => {
+    lastOnAnnounce = onAnnounce;
+    return <div data-testid="driver-alert" />;
+  },
 }));
+
+const mockNotifyRide = vi.fn().mockResolvedValue(true);
+vi.mock('@/lib/notifications', async () => {
+  const actual =
+    await vi.importActual<typeof import('@/lib/notifications')>('@/lib/notifications');
+  return { ...actual, notifyRide: (...args: unknown[]) => mockNotifyRide(...args) };
+});
 
 vi.mock('@/features/transports/components/AddRunsToCalendarButton', () => ({
   AddRunsToCalendarButton: () => <div data-testid="add-runs-to-calendar" />,
 }));
 
-import { TransportListPage } from '../TransportListPage';
+import { RideBoard, TransportListPage } from '../TransportListPage';
 import { useTripIdentity } from '@/hooks';
 import { useTripContext } from '@/contexts/TripContext';
 import { useTransportContext } from '@/contexts/TransportContext';
@@ -302,7 +315,7 @@ describe('TransportListPage — a leg', () => {
   });
 });
 
-describe('TransportListPage — a car journey', () => {
+describe('RideBoard — a car journey', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockDeleteTransport.mockResolvedValue(undefined);
@@ -314,7 +327,7 @@ describe('TransportListPage — a car journey', () => {
 
   it('opens the ride dialog on the journey that was edited', async () => {
     const user = userEvent.setup();
-    render(<TransportListPage />, { withProviders: false });
+    render(<RideBoard />, { withProviders: false });
 
     const menus = screen.getAllByRole('button', { name: /common\.actions/i });
     await user.click(menus[0]!);
@@ -328,7 +341,7 @@ describe('TransportListPage — a car journey', () => {
 
   it('cancels the journey once the prompt is confirmed', async () => {
     const user = userEvent.setup();
-    render(<TransportListPage />, { withProviders: false });
+    render(<RideBoard />, { withProviders: false });
 
     const menus = screen.getAllByRole('button', { name: /common\.actions/i });
     await user.click(menus[0]!);
@@ -343,7 +356,7 @@ describe('TransportListPage — a car journey', () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     mockDeleteRide.mockRejectedValue(new Error('offline'));
     const user = userEvent.setup();
-    render(<TransportListPage />, { withProviders: false });
+    render(<RideBoard />, { withProviders: false });
 
     const menus = screen.getAllByRole('button', { name: /common\.actions/i });
     await user.click(menus[0]!);
@@ -360,7 +373,7 @@ describe('TransportListPage — a car journey', () => {
     mockIdentity(mockPerson.id);
     ridingInTheCar();
     const user = userEvent.setup();
-    render(<TransportListPage />, { withProviders: false });
+    render(<RideBoard />, { withProviders: false });
 
     await user.click(await screen.findByRole('button', { name: 'proposedRuns.claim' }));
 
@@ -376,12 +389,46 @@ describe('TransportListPage — a car journey', () => {
     mockIdentity(mockPerson.id);
     ridingInTheCar();
     const user = userEvent.setup();
-    render(<TransportListPage />, { withProviders: false });
+    render(<RideBoard />, { withProviders: false });
 
     await user.click(await screen.findByRole('button', { name: 'proposedRuns.claim' }));
 
     expect(mockUpdateRide).toHaveBeenCalled();
     expect(mockNotifySuccess).not.toHaveBeenCalled();
     consoleError.mockRestore();
+  });
+});
+
+describe('RideBoard — the news about the cars', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    lastOnAnnounce = undefined;
+    resetMocks();
+  });
+
+  it('draws the driver banner on the Cars page and not on the Transport page', () => {
+    const { unmount } = render(<TransportListPage />, { withProviders: false });
+    expect(screen.queryByTestId('driver-alert')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('ride-change-feed')).not.toBeInTheDocument();
+    unmount();
+
+    render(<RideBoard />, { withProviders: false });
+    expect(screen.getByTestId('driver-alert')).toBeInTheDocument();
+    expect(screen.getByTestId('ride-change-feed')).toBeInTheDocument();
+  });
+
+  it('sends a tap on the leave notice to the Cars page, where the car is drawn', async () => {
+    render(<RideBoard />, { withProviders: false });
+
+    await lastOnAnnounce?.({
+      rideId: 'ride-1',
+      title: 'Leave now',
+      body: 'Paris CDG',
+      leaveAtMs: 0,
+    });
+
+    expect(mockNotifyRide).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'leave', path: 'trips/trip-1/transports/vehicles' }),
+    );
   });
 });

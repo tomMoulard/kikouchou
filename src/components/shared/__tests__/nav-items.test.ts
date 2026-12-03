@@ -34,7 +34,14 @@ describe('nav items load-time tables', () => {
       { labelKey: 'nav.money', pathSuffix: 'money', icon: lucide.Wallet, activeIcon: icons.WalletSolid, requiresTrip: true },
       { labelKey: 'nav.activities', pathSuffix: 'activities', icon: lucide.PartyPopper, requiresTrip: true },
       { labelKey: 'nav.meals', pathSuffix: 'meals', icon: lucide.UtensilsCrossed, requiresTrip: true },
-      { labelKey: 'nav.transports', pathSuffix: 'transports', icon: lucide.Car, requiresTrip: true },
+      {
+        labelKey: 'nav.transports',
+        pathSuffix: 'transports',
+        icon: lucide.Plane,
+        requiresTrip: true,
+        notCurrentOn: ['transports/vehicles'],
+      },
+      { labelKey: 'nav.cars', pathSuffix: 'transports/vehicles', icon: lucide.Car, requiresTrip: true },
       { labelKey: 'nav.tripAnalytics', pathSuffix: 'analytics', icon: lucide.BarChart2, requiresTrip: true },
       { labelKey: 'nav.tripSettings', pathSuffix: 'edit', icon: lucide.Settings2, requiresTrip: true },
     ]);
@@ -53,7 +60,7 @@ describe('resolveMobileNavOrder', () => {
   });
 
   it('keeps a complete stored order as it is', () => {
-    const stored = ['money', 'transports', 'calendar', 'rooms', 'persons', 'activities', 'meals', 'analytics', 'edit'];
+    const stored = ['money', 'transports', 'calendar', 'rooms', 'persons', 'activities', 'meals', 'transports/vehicles', 'analytics', 'edit'];
     expect(resolveMobileNavOrder(stored)).toEqual(stored);
   });
 
@@ -77,6 +84,7 @@ describe('resolveMobileNavOrder', () => {
       'persons',
       'activities',
       'meals',
+      'transports/vehicles',
       'analytics',
       'edit',
     ]);

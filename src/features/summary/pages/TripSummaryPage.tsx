@@ -140,7 +140,7 @@ const TripSummaryPage = memo(function TripSummaryPage(): ReactElement {
 
   if (isLoading) {
     return (
-      <div className="container max-w-4xl py-6 md:py-8">
+      <div className="w-full pb-6 md:pb-8">
         <PageHeader title={t('summary.title')} />
         <div className="flex min-h-[200px] flex-1 items-center justify-center">
           <LoadingState variant="inline" size="lg" />
@@ -155,7 +155,7 @@ const TripSummaryPage = memo(function TripSummaryPage(): ReactElement {
 
   if (readError) {
     return (
-      <div className="container max-w-4xl py-6 md:py-8">
+      <div className="w-full pb-6 md:pb-8">
         <PageHeader title={t('summary.title')} />
         <ErrorDisplay error={readError} onRetry={handleRetry} onBack={handleBack} />
       </div>
@@ -171,8 +171,8 @@ const TripSummaryPage = memo(function TripSummaryPage(): ReactElement {
   // button is the wrong answer to a mistyped URL.
   if (!tripIdFromUrl || trip === undefined || summary === null) {
     return (
-      <div className="container max-w-4xl py-6 md:py-8">
-        <PageHeader title={t('summary.title')} backLink="/trips" />
+      <div className="w-full pb-6 md:pb-8">
+        <PageHeader title={t('summary.title')} />
         <div className="flex min-h-[200px] flex-1 items-center justify-center">
           {isTripMissing ? (
             <TripNotOnDeviceState />
@@ -195,7 +195,7 @@ const TripSummaryPage = memo(function TripSummaryPage(): ReactElement {
 
   if (tripError) {
     return (
-      <div className="container max-w-4xl py-6 md:py-8">
+      <div className="w-full pb-6 md:pb-8">
         <PageHeader title={t('summary.title')} />
         <ErrorDisplay error={tripError} onRetry={handleRetry} onBack={handleBack} />
       </div>
@@ -207,7 +207,7 @@ const TripSummaryPage = memo(function TripSummaryPage(): ReactElement {
   // ==========================================================================
 
   return (
-    <div className="container max-w-4xl py-6 md:py-8 print:max-w-none print:py-0">
+    <div className="w-full pb-6 md:pb-8 print:py-0">
       {/* The header, the hint and the button are screen furniture. Paper gets
           the sheet alone. */}
       <div className="print:hidden">

@@ -1864,38 +1864,26 @@ describe('CalendarPage: page width', () => {
     setDefaultMocks();
   });
 
-  it('keeps the month view at reading width, even for a long trip', async () => {
-    setTrip(longTrip);
+  it('gives the month view the whole page width', async () => {
     const { container, user } = renderCalendarPage();
     await showMonth(user);
 
     const page = container.firstElementChild;
-    expect(page).toHaveClass('container', 'max-w-6xl', 'py-6');
-    expect(page).not.toHaveClass('w-full');
-  });
-
-  it('keeps a short trip timeline at reading width', () => {
-    const { container } = renderCalendarPage();
-
-    expect(container.firstElementChild).toHaveClass('container', 'max-w-6xl');
-  });
-
-  it('gives a trip too long to show at once the whole page', () => {
-    setTrip(longTrip);
-    const { container } = renderCalendarPage();
-
-    const page = container.firstElementChild;
-    expect(page).toHaveClass('w-full', 'py-6');
+    expect(page).toHaveClass('w-full', 'pb-6');
     expect(page).not.toHaveClass('container');
   });
 
-  it('widens the timeline when the trip grows longer while it is open', async () => {
-    const { container, user } = renderCalendarPage();
-    expect(container.firstElementChild).not.toHaveClass('w-full');
+  it('gives a short trip timeline the whole page width', () => {
+    const { container } = renderCalendarPage();
 
+    const page = container.firstElementChild;
+    expect(page).toHaveClass('w-full', 'pb-6');
+    expect(page).not.toHaveClass('container');
+  });
+
+  it('gives a long trip timeline the whole page width', () => {
     setTrip(longTrip);
-    await user.click(screen.getByRole('radio', { name: 'calendar.view.month' }));
-    await user.click(screen.getByRole('radio', { name: 'calendar.view.timeline' }));
+    const { container } = renderCalendarPage();
 
     expect(container.firstElementChild).toHaveClass('w-full');
   });
@@ -2012,7 +2000,15 @@ describe('CalendarPage: data that changes while the page is open', () => {
 // ============================================================================
 
 describe('CalendarPage: moving to another trip', () => {
-  const otherTrip: Trip = { ...mockTrip, id: 'trip-2' as Trip['id'], name: 'Other Trip' };
+  // The header no longer names the trip, so each trip carries its own
+  // description, which the page shows under the planning.
+  const firstTrip: Trip = { ...mockTrip, description: 'Test Trip notes' };
+  const otherTrip: Trip = {
+    ...mockTrip,
+    id: 'trip-2' as Trip['id'],
+    name: 'Other Trip',
+    description: 'Other Trip notes',
+  };
 
   /** Navigates from outside the page, the way the trip switcher does. */
   function GoTo({ to }: { readonly to: string }) {
@@ -2040,6 +2036,7 @@ describe('CalendarPage: moving to another trip', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     setDefaultMocks();
+    setTrip(firstTrip);
     setPersons([]);
     setAssignments([]);
     setTransports([], []);
@@ -2054,11 +2051,11 @@ describe('CalendarPage: moving to another trip', () => {
     ['calendar.setup.arrivals.action', '/trips/trip-2/transports?new=1'],
   ])('sends %s to the trip now on screen', async (label, destination) => {
     const { user } = renderWithSwitcher('/trips/trip-2/calendar');
-    expect(screen.getByText('Test Trip')).toBeInTheDocument();
+    expect(screen.getByText('Test Trip notes')).toBeInTheDocument();
 
     setTrip(otherTrip);
     await user.click(screen.getByRole('button', { name: 'go /trips/trip-2/calendar' }));
-    expect(await screen.findByText('Other Trip')).toBeInTheDocument();
+    expect(await screen.findByText('Other Trip notes')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: label }));
 
@@ -2156,10 +2153,10 @@ describe('CalendarPage: moving to another trip', () => {
     const { user } = renderWithSwitcher('/trips/trip-1/calendar?again=1');
     expect(screen.getByText('errors.tripNotFound')).toBeInTheDocument();
 
-    setTrip(mockTrip);
+    setTrip(firstTrip);
     await user.click(screen.getByRole('button', { name: 'go /trips/trip-1/calendar?again=1' }));
 
-    expect(await screen.findByText('Test Trip')).toBeInTheDocument();
+    expect(await screen.findByText('Test Trip notes')).toBeInTheDocument();
     expect(screen.queryByText('errors.tripNotFound')).not.toBeInTheDocument();
   });
 });

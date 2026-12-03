@@ -73,10 +73,7 @@ import { RoomAssignmentSection } from '@/features/rooms/components/RoomAssignmen
 import type { DraggableGuestData } from '@/features/rooms/components/DraggableGuest';
 import { DroppableRoom, type DroppableRoomData } from '@/features/rooms/components/DroppableRoom';
 import { QuickAssignmentDialog } from '@/features/rooms/components/QuickAssignmentDialog';
-import {
-  RoomOccupancyTimeline,
-  ROOM_TIMELINE_LABEL_COLUMN_WIDTH_PX,
-} from '@/features/rooms/components/RoomOccupancyTimeline';
+import { RoomOccupancyTimeline } from '@/features/rooms/components/RoomOccupancyTimeline';
 import { type DateRange as PickerDateRange, DateRangePicker } from '@/components/shared/DateRangePicker';
 import {
   planRoomAllocation,
@@ -94,8 +91,6 @@ import { compareRoomsByName } from '@/features/rooms/utils/room-naming';
 import { inferGuestParties } from '@/features/rooms/utils/guest-parties';
 import { calculateUnassignedDates } from '@/features/rooms/utils/unassigned-guests';
 import { getTripGuestPersonId } from '@/lib/sharing/guest-identity';
-import { timelineNeedsFullPageWidth } from '@/lib/utils/timeline-viewport-layout';
-import { buildDayColumns } from '@/lib/utils/trip-days';
 import {
   resolveRoomPlanningWindow,
   resolveRoomTimelineRange,
@@ -544,13 +539,6 @@ const RoomListPage = memo(function RoomListPage(): ReactElement {
       );
     return sleepers.length > 0 && sleepers.every((person) => booked.has(person.id));
   }, [assignments, persons, arrivals, departures, roomPlanningWindow]),
-
-  // The frame's own day-axis builder, so the width decision counts exactly the
-  // columns the timeline will draw.
-   timelineDayCount = useMemo(
-    () => buildDayColumns(timelineRange.startDate, timelineRange.endDate).length,
-    [timelineRange],
-  ),
 
   // Notify once when all guests become assigned
   hasNotifiedAllAssignedRef = useRef(false),
@@ -1047,7 +1035,7 @@ const RoomListPage = memo(function RoomListPage(): ReactElement {
 
   if (isLoading) {
     return (
-      <div className="container max-w-6xl py-6 md:py-8">
+      <div className="w-full pb-6 md:pb-8">
         <PageHeader title={t('rooms.title')} />
         <div className="flex-1 flex items-center justify-center min-h-[200px]">
           <LoadingState variant="inline" size="lg" />
@@ -1062,8 +1050,8 @@ const RoomListPage = memo(function RoomListPage(): ReactElement {
 
   if (!tripIdFromUrl || !currentTrip || tripMismatch) {
     return (
-      <div className="container max-w-6xl py-6 md:py-8">
-        <PageHeader title={t('rooms.title')} backLink="/trips" />
+      <div className="w-full pb-6 md:pb-8">
+        <PageHeader title={t('rooms.title')} />
         <div className="flex-1 flex items-center justify-center min-h-[200px]">
           {isTripMissing ? (
             <TripNotOnDeviceState />
@@ -1092,7 +1080,7 @@ const RoomListPage = memo(function RoomListPage(): ReactElement {
 
   if (roomsError) {
     return (
-      <div className="container max-w-6xl py-6 md:py-8">
+      <div className="w-full pb-6 md:pb-8">
         <PageHeader title={t('rooms.title')} />
         <ErrorDisplay
           error={roomsError}
@@ -1109,7 +1097,7 @@ const RoomListPage = memo(function RoomListPage(): ReactElement {
 
   if (rooms.length === 0) {
     return (
-      <div className="container max-w-6xl py-6 md:py-8">
+      <div className="w-full pb-6 md:pb-8">
         <PageHeader title={t('rooms.title')} />
         <div className="flex-1 flex items-center justify-center min-h-[200px]">
           <EmptyState
@@ -1152,23 +1140,8 @@ const RoomListPage = memo(function RoomListPage(): ReactElement {
       onDragEnd={handleDragEnd}
       onDragCancel={handleDragCancel}
     >
-      <div
-        className={cn(
-          'py-6 md:py-8',
-          currentView !== 'timeline'
-            ? 'container max-w-6xl'
-            : // A trip too long to show at once should not also be paying for a
-              // reading-width cap — that width is the day axis's to use. Even
-              // `container` caps at 1536px, so it goes too: here it contributes
-              // only that cap, no padding and no centring, which `main` owns.
-              timelineNeedsFullPageWidth({
-                  dayCount: timelineDayCount,
-                  labelColumnWidth: ROOM_TIMELINE_LABEL_COLUMN_WIDTH_PX,
-                })
-              ? 'w-full'
-              : 'container max-w-7xl',
-        )}
-      >
+      {/* Every view uses the whole width of `main`, which owns the padding. */}
+      <div className="w-full pb-6 md:pb-8">
         <PageHeader
           title={t('rooms.title')}
           titleAccessory={
