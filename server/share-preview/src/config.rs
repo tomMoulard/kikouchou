@@ -33,6 +33,8 @@ pub struct Config {
     pub share_origin: String,
     /// Origin of the app a real browser is sent to.
     pub app_origin: String,
+    /// Where the root of this service sends a visitor: the landing page.
+    pub home_url: String,
     /// Seconds a rendered preview is kept, in memory and in `Cache-Control`.
     pub cache_seconds: u64,
 
@@ -204,6 +206,7 @@ impl Config {
             service_role_key: required("SUPABASE_SERVICE_ROLE_KEY")?,
             share_origin: origin("SHARE_ORIGIN", "https://share.kikouchou.app"),
             app_origin: origin("APP_ORIGIN", "https://app.kikouchou.app"),
+            home_url: origin("HOME_URL", "https://kikouchou.app"),
             cache_seconds: number("CACHE_SECONDS", 300u64)?,
             posthog_host: maybe("POSTHOG_HOST"),
             posthog_key: maybe("POSTHOG_KEY"),

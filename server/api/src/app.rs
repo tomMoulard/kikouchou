@@ -232,6 +232,17 @@ impl<V: Verifier, Q: Quota, U: Upstream> App<V, Q, U> {
         );
         response
     }
+
+    /// `GET /`: the API has no page of its own, so a visitor who typed the
+    /// host goes to the landing page.
+    pub fn home(&self) -> Response {
+        Response::builder()
+            .status(StatusCode::FOUND)
+            .header("location", &self.config.home_url)
+            .header("cache-control", "no-store")
+            .body(Body::empty())
+            .unwrap_or_else(|_| Response::new(Body::empty()))
+    }
 }
 
 // ============================================================================
@@ -478,5 +489,16 @@ mod tests {
             .headers()
             .get("access-control-allow-origin")
             .is_none());
+    }
+
+    #[test]
+    fn the_root_redirects_to_the_landing_page() {
+        let response = app(FakeQuota::default(), FakeUpstream::default()).home();
+
+        assert_eq!(response.status(), StatusCode::FOUND);
+        assert_eq!(
+            response.headers().get("location").unwrap(),
+            "https://kikouchou.app"
+        );
     }
 }

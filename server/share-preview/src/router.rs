@@ -1,6 +1,7 @@
 //! URL shapes this service answers, and what each one returns.
 //!
 //! ```text
+//!   /                               302 to the landing page
 //!   /fr/OMIMwxRIi6TF_KP6            the preview page, in French
 //!   /en/OMIMwxRIi6TF_KP6            the same page, in English
 //!   /fr/OMIMwxRIi6TF_KP6/card.png   the 1200x630 card that page points at
@@ -247,7 +248,9 @@ pub async fn route<B: Backend>(
     };
 
     let Some(first) = segments.first() else {
-        return redirect(config.app_origin.clone(), "root");
+        // The root is somebody who typed the host by hand, not an invite: the
+        // landing page tells them what the app is.
+        return redirect(config.home_url.clone(), "root");
     };
     if segments.len() == 1 && first == "healthz" {
         return respond(200, TEXT, b"ok".to_vec(), "healthz", 0);
@@ -446,6 +449,7 @@ mod tests {
             service_role_key: "never-logged".to_owned(),
             share_origin: "https://share.kikouchou.app".to_owned(),
             app_origin: "https://app.kikouchou.app".to_owned(),
+            home_url: "https://kikouchou.app".to_owned(),
             cache_seconds: 300,
             posthog_host: None,
             posthog_key: None,
@@ -575,11 +579,17 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn sends_the_bare_origin_to_the_app() {
-        let reply = get(&Stub::live(), "/").await;
+    async fn sends_the_bare_origin_to_the_landing_page() {
+        for method in ["GET", "HEAD"] {
+            let reply = route(&Stub::live(), &config(), method, "/", None).await;
 
-        assert_eq!(reply.status, 302);
-        assert_eq!(reply.header("location"), Some("https://app.kikouchou.app"));
+            assert_eq!(reply.status, 302, "{method}");
+            assert_eq!(
+                reply.header("location"),
+                Some("https://kikouchou.app"),
+                "{method}"
+            );
+        }
     }
 
     #[tokio::test]

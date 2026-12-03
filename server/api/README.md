@@ -77,6 +77,7 @@ the user, the prompt or the answer.
 | `MAX_TOKENS` | no | `2048` | Upper bound on one answer |
 | `ALLOWED_ORIGINS` | no | the web app and the two store app origins | Comma-separated CORS origins |
 | `APP_ORIGIN` | no | `https://app.kikouchou.app` | Sent to OpenRouter as `HTTP-Referer` |
+| `HOME_URL` | no | `https://kikouchou.app` | Where `GET /` redirects |
 | `PORT` | no | `8080` | |
 
 The two keys arrive at run time, never as a build arg, so neither is in the

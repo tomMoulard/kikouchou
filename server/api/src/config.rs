@@ -36,6 +36,8 @@ pub struct Config {
     pub allowed_origins: Vec<String>,
     /// Origin of the app, sent to OpenRouter as `HTTP-Referer`.
     pub app_origin: String,
+    /// Where `GET /` sends a visitor: the landing page.
+    pub home_url: String,
     /// Upper bound on the tokens of one answer.
     pub max_tokens: u32,
 }
@@ -68,6 +70,9 @@ const DEFAULT_ALLOWED_ORIGINS: &str =
 
 /// OpenRouter picks the model per question. Chosen on 2026-10-29.
 const DEFAULT_MODEL: &str = "openrouter/auto";
+
+/// The landing page. The API has no page of its own.
+const DEFAULT_HOME_URL: &str = "https://kikouchou.app";
 
 const DEFAULT_DAILY_LIMIT: u32 = 30;
 
@@ -108,6 +113,7 @@ impl Config {
                 .filter(|origin| !origin.is_empty())
                 .collect(),
             app_origin: get("APP_ORIGIN").unwrap_or_else(|| "https://app.kikouchou.app".to_owned()),
+            home_url: get("HOME_URL").unwrap_or_else(|| DEFAULT_HOME_URL.to_owned()),
             max_tokens: parse_or(get("MAX_TOKENS"), "MAX_TOKENS", DEFAULT_MAX_TOKENS)?,
         })
     }

@@ -179,6 +179,7 @@ and `SELECT, INSERT, UPDATE` on `reminder_log`, granted in
 | `SUPABASE_SERVICE_ROLE_KEY` | yes | | Service role key. Bypasses RLS |
 | `SHARE_ORIGIN` | no | `https://share.kikouchou.app` | This service, for absolute `og:` URLs |
 | `APP_ORIGIN` | no | `https://app.kikouchou.app` | Where a browser is sent |
+| `HOME_URL` | no | `https://kikouchou.app` | Where `GET /` redirects |
 | `PORT` | no | `8080` | Listen port |
 | `CACHE_SECONDS` | no | `300` | How long a preview is kept |
 | `VAPID_PRIVATE_KEY` | no | | Turns reminders on. Base64url, from `scripts/generate-vapid-keys.mjs` |

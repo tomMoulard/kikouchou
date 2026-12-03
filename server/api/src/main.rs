@@ -45,6 +45,10 @@ async fn preflight(State(app): State<Arc<Service>>, headers: HeaderMap) -> Respo
     app.preflight(&headers)
 }
 
+async fn home(State(app): State<Arc<Service>>) -> Response {
+    app.home()
+}
+
 async fn healthz() -> &'static str {
     "ok"
 }
@@ -116,6 +120,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let port = app.config.port;
 
     let service = axum::Router::new()
+        .route("/", get(home))
         .route("/healthz", get(healthz))
         .route("/v1/chat/completions", post(chat).options(preflight))
         .fallback(not_found)
